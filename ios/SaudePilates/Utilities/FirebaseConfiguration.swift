@@ -18,6 +18,7 @@ enum FirebaseConfiguration {
         }
 
         FirebaseApp.configure(options: options)
+        AnalyticsService.configure()
     }
 
     private static func isValidFirebaseOptions(_ options: FirebaseOptions) -> Bool {

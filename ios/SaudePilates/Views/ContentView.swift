@@ -20,7 +20,9 @@ struct ContentView: View {
         .task(id: authService.userProfile?.id) {
             await validateSubscriptionIfNeeded()
         }
-    }
+        .onAppear {
+            AnalyticsService.logScreen("root")
+        }
 
     @ViewBuilder
     private func roleRoot(for profile: UserProfile) -> some View {

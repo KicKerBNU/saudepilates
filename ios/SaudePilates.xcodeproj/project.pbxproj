@@ -8,9 +8,11 @@
 
 /* Begin PBXBuildFile section */
 		0C522AC2F0225B679F82A167 /* ScheduleAndAnamnesisViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5097640D0A2341AE6300F370 /* ScheduleAndAnamnesisViews.swift */; };
+		0F46B35690ED543537D06709 /* GoogleService-Info.plist.example in Resources */ = {isa = PBXBuildFile; fileRef = 0198633C846F4066FAF46203 /* GoogleService-Info.plist.example */; };
 		0F93765F0409836A917CEDEE /* ProfessorRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A6A9F3235DE8826F338C98B /* ProfessorRootView.swift */; };
 		2C7FAD0A08B1ED385C6F3705 /* FirebaseSetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628A889B166CB27F572BBE46 /* FirebaseSetupView.swift */; };
 		2FA59F2642CDC92B048CF757 /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = D1C2668A66270BDD1A3E1FBF /* FirebaseFirestore */; };
+		3707E41AC35CA0F7B0069ED4 /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 820FBE221B5E73F1B5462EAD /* AnalyticsService.swift */; };
 		426221C561361D1E97C00476 /* DateHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65E14BA634E4756B2990D632 /* DateHelpers.swift */; };
 		479623BEED371F107C30283C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E1260F327B5C0B34DCAEF5A5 /* Assets.xcassets */; };
 		4E64C194AF2CB28F5DC7FEF7 /* SaudePilatesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E1402C73C21251FAF24971F /* SaudePilatesApp.swift */; };
@@ -25,6 +27,8 @@
 		6896B62465740842C95B601F /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A4FF85E712D569DCF4B28AC5 /* GoogleService-Info.plist */; };
 		77D4A2DBA5B90B53810CD38D /* PaymentService.swift in Sources */ = {isa = PBXBuildFile; fileRef = EBA9D56F8BB09B030A30C15D /* PaymentService.swift */; };
 		872B989AD7F25FCFCEB190D8 /* PaymentsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABC17692DE019D1638E8EC04 /* PaymentsViews.swift */; };
+		8C19C72F4593E425162D6B5A /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = D74B9B96AD85BB98387C04B1 /* FirebaseAnalytics */; };
+		8C5C02FEE24816F777228674 /* AppStoreScreenshotViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C57F3177DE7679598070BC4 /* AppStoreScreenshotViews.swift */; };
 		9F71496C806252AE5D418084 /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E855A342B8D4107E8B4B80A /* LoginView.swift */; };
 		AA9D21E82EB5ADF6B8F3F248 /* UserService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A460B4923705BD26FA2D5F /* UserService.swift */; };
 		BEC859795DE048F051EBD718 /* AuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CDD54192BAF1AE5317A2608 /* AuthService.swift */; };
@@ -39,7 +43,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0198633C846F4066FAF46203 /* GoogleService-Info.plist.example */ = {isa = PBXFileReference; path = "GoogleService-Info.plist.example"; sourceTree = "<group>"; };
 		1285546752B8A922538231D1 /* AdminDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminDashboardView.swift; sourceTree = "<group>"; };
+		1C57F3177DE7679598070BC4 /* AppStoreScreenshotViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreScreenshotViews.swift; sourceTree = "<group>"; };
 		22781C09D994F6A4851E6844 /* SaudePilates.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SaudePilates.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BAFB687190A73D33DD23762 /* FirebaseConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseConfiguration.swift; sourceTree = "<group>"; };
 		3E855A342B8D4107E8B4B80A /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
@@ -55,6 +61,7 @@
 		7754ACE54902BB93BCE3766F /* ToastManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastManager.swift; sourceTree = "<group>"; };
 		7A6A9F3235DE8826F338C98B /* ProfessorRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfessorRootView.swift; sourceTree = "<group>"; };
 		7CDD54192BAF1AE5317A2608 /* AuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthService.swift; sourceTree = "<group>"; };
+		820FBE221B5E73F1B5462EAD /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
 		85C6E1FD4380A34F6C72F281 /* CurrencyFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyFormatter.swift; sourceTree = "<group>"; };
 		9D000DBC1E567AF27384891B /* ProfessorsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfessorsViews.swift; sourceTree = "<group>"; };
 		A4FF85E712D569DCF4B28AC5 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
@@ -77,6 +84,7 @@
 			files = (
 				CD3968E50F92D183A10F4D69 /* FirebaseAuth in Frameworks */,
 				2FA59F2642CDC92B048CF757 /* FirebaseFirestore in Frameworks */,
+				8C19C72F4593E425162D6B5A /* FirebaseAnalytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -114,6 +122,7 @@
 		5CD856895C717C61BD29B41F /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
+				820FBE221B5E73F1B5462EAD /* AnalyticsService.swift */,
 				68BEC6DF754C004B87974EE3 /* AppVersion.swift */,
 				85C6E1FD4380A34F6C72F281 /* CurrencyFormatter.swift */,
 				65E14BA634E4756B2990D632 /* DateHelpers.swift */,
@@ -126,6 +135,7 @@
 		883ED398791F819415788A4B /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				1C57F3177DE7679598070BC4 /* AppStoreScreenshotViews.swift */,
 				C03161357D3FB8F8FB80DC64 /* EmptyStateView.swift */,
 				628A889B166CB27F572BBE46 /* FirebaseSetupView.swift */,
 				6CEA0950EFFE5D91CD33969B /* ToastBannerView.swift */,
@@ -138,6 +148,7 @@
 			children = (
 				E1260F327B5C0B34DCAEF5A5 /* Assets.xcassets */,
 				A4FF85E712D569DCF4B28AC5 /* GoogleService-Info.plist */,
+				0198633C846F4066FAF46203 /* GoogleService-Info.plist.example */,
 				F8F67B99DAF1E46BFF79A5A4 /* Info.plist */,
 				4E1402C73C21251FAF24971F /* SaudePilatesApp.swift */,
 				DC59BD93F85F37457CC772C8 /* Models */,
@@ -225,6 +236,7 @@
 			packageProductDependencies = (
 				64E4684362530F143AB5A45E /* FirebaseAuth */,
 				D1C2668A66270BDD1A3E1FBF /* FirebaseFirestore */,
+				D74B9B96AD85BB98387C04B1 /* FirebaseAnalytics */,
 			);
 			productName = SaudePilates;
 			productReference = 22781C09D994F6A4851E6844 /* SaudePilates.app */;
@@ -274,6 +286,7 @@
 			files = (
 				479623BEED371F107C30283C /* Assets.xcassets in Resources */,
 				6896B62465740842C95B601F /* GoogleService-Info.plist in Resources */,
+				0F46B35690ED543537D06709 /* GoogleService-Info.plist.example in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -286,7 +299,9 @@
 			files = (
 				5A55D0F7C52489A33AAF0F28 /* AdminDashboardView.swift in Sources */,
 				D9777FE7F06043325A1F9917 /* AdminRootView.swift in Sources */,
+				3707E41AC35CA0F7B0069ED4 /* AnalyticsService.swift in Sources */,
 				E2EF944AF331630A68A0B4C6 /* AppModels.swift in Sources */,
+				8C5C02FEE24816F777228674 /* AppStoreScreenshotViews.swift in Sources */,
 				60A2BA2060B5BBF3FC51816E /* AppVersion.swift in Sources */,
 				57018E15934C75653CD609E6 /* AuthBrandHeader.swift in Sources */,
 				BEC859795DE048F051EBD718 /* AuthService.swift in Sources */,
@@ -520,6 +535,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 2608B95737BB270D8725DB39 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		D74B9B96AD85BB98387C04B1 /* FirebaseAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 2608B95737BB270D8725DB39 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAnalytics;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -19,11 +19,23 @@ struct SaudePilatesApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
+                #if DEBUG
+                if let preview = AppStorePreviewMode.index {
+                    AppStorePreviewPlayer(previewIndex: preview)
+                } else if let page = AppStoreScreenshotMode.page {
+                    AppStoreScreenshotRouter(page: page)
+                } else if FirebaseApp.app() == nil {
+                    FirebaseSetupView()
+                } else {
+                    ContentView()
+                }
+                #else
                 if FirebaseApp.app() == nil {
                     FirebaseSetupView()
                 } else {
                     ContentView()
                 }
+                #endif
             }
                 .environmentObject(authService)
                 .environmentObject(toastManager)
