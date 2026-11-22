@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from "@tailwindcss/vite";
 import path from 'node:path';
@@ -7,11 +7,27 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { compression } from 'vite-plugin-compression2';
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const ga4Id = env.VITE_FIREBASE_MEASUREMENT_ID;
+
+  return {
   base: '/',
   plugins: [
     vue(), 
     tailwindcss(),
+    {
+      name: 'inject-ga4-gtag',
+      transformIndexHtml(html) {
+        if (!ga4Id || !/^G-[A-Z0-9]+$/.test(ga4Id)) {
+          return html.replace('<!--vite-ga4-head-->', '');
+        }
+        const snippet = `
+    <script async src="https://www.googletagmanager.com/gtag/js?id=${ga4Id}"><\/script>
+    <script>gtag('config', '${ga4Id}');<\/script>`;
+        return html.replace('<!--vite-ga4-head-->', snippet);
+      }
+    },
     compression({ algorithm: 'gzip', threshold: 1024 }),
     compression({ algorithm: 'brotliCompress', threshold: 1024 }),
     {
@@ -72,4 +88,5 @@ export default defineConfig({
     strictPort: false,
     open: true,
   },
-})
+};
+});

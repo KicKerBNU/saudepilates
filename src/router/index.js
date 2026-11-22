@@ -272,4 +272,12 @@ router.beforeEach(async (to, from, next) => {
   }
 });
 
+router.afterEach((to) => {
+  import('../firebase/analytics').then(({ initFirebaseAnalytics, trackPageView }) => {
+    initFirebaseAnalytics().then(() => {
+      trackPageView(to.fullPath, to.meta?.title || to.name || to.path);
+    });
+  });
+});
+
 export default router
