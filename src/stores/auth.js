@@ -376,6 +376,18 @@ export const useAuthStore = defineStore('auth', {
         this.loading = false;
       }
     },
+
+    async sendPasswordReset(email) {
+      if (!this.isAdmin) {
+        throw new Error('Only administrators can send password reset emails');
+      }
+      if (!email) {
+        throw new Error('Email is required');
+      }
+
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      await sendPasswordResetEmail(auth, email);
+    },
     
     async deleteUser(userId) {
       if (!this.userProfile?.companyId) {

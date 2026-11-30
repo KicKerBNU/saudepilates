@@ -480,6 +480,19 @@
                   class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" 
                 />
               </div>
+
+              <div class="rounded-md border border-gray-200 bg-gray-50 p-3">
+                <p class="text-sm text-gray-600">{{ $t('admin.passwordResetHint') }}</p>
+                <button
+                  type="button"
+                  @click="sendProfessorPasswordReset"
+                  :disabled="sendingReset || !loginEmail"
+                  class="mt-2 text-sm font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+                >
+                  {{ sendingReset ? $t('admin.sendingPasswordReset') : $t('admin.sendPasswordReset') }}
+                </button>
+                <p v-if="resetSent" class="mt-2 text-sm text-green-700">{{ $t('admin.passwordResetSent') }}</p>
+              </div>
             </div>
             
             <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
@@ -553,6 +566,9 @@ const editingProfessor = reactive({
   commission: 0
 });
 const confirmPassword = ref('');
+const loginEmail = ref('');
+const sendingReset = ref(false);
+const resetSent = ref(false);
 
 // Computed properties
 const companyName = computed(() => authStore.companyName || 'Carregando...');
@@ -714,6 +730,8 @@ const openEditProfessorModal = (professor) => {
   editingProfessor.email = professor.email;
   editingProfessor.phone = professor.phone || '';
   editingProfessor.commission = professor.commission || 50;
+  loginEmail.value = professor.email || '';
+  resetSent.value = false;
   
   showEditProfessorModal.value = true;
 };
@@ -728,11 +746,31 @@ const closeEditProfessorModal = () => {
   editingProfessor.email = '';
   editingProfessor.phone = '';
   editingProfessor.commission = 50; // Reset to default commission
+  loginEmail.value = '';
+  resetSent.value = false;
+};
+
+const sendProfessorPasswordReset = async () => {
+  if (!loginEmail.value) return;
+  sendingReset.value = true;
+  resetSent.value = false;
+  error.value = '';
+  try {
+    await authStore.sendPasswordReset(loginEmail.value);
+    resetSent.value = true;
+  } catch (err) {
+    error.value = err?.code === 'auth/user-not-found'
+      ? t('admin.passwordResetUserNotFound')
+      : (err?.message || t('admin.passwordResetFailed'));
+  } finally {
+    sendingReset.value = false;
+  }
 };
 
 const updateProfessor = async () => {
-  isUpdating.value = true;
   error.value = '';
+
+  isUpdating.value = true;
   
   try {
     // Update user in Firebase
