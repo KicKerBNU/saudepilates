@@ -81,6 +81,25 @@
         <style>@media(min-width:768px){#app>div>div:last-child>div{grid-template-columns:1fr 1fr!important}}</style>
       </div>
     </div>
+    <!-- Netlify Forms (SPA): static registration; Vue posts via submitNetlifyForm -->
+    <form name="contact" netlify netlify-honeypot="bot-field" hidden>
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="subject" />
+      <textarea name="message"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
+    <form name="lead" netlify netlify-honeypot="bot-field" hidden>
+      <input type="text" name="name" />
+      <input type="email" name="email" />
+      <input type="tel" name="phone" />
+      <input type="text" name="businessType" />
+      <input type="text" name="instagram" />
+      <textarea name="message"></textarea>
+      <input type="text" name="bot-field" />
+    </form>
+
     <script type="module" src="/src/main.js"></script>
     <script src="/structured-data.js" defer></script>
   </body>

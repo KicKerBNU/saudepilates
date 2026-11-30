@@ -97,9 +97,8 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useI18n } from 'vue-i18n';
-import emailjs from '@emailjs/browser';
 import MetaTags from '@/components/MetaTags.vue';
-import { EmailService } from '@/services/email';
+import { submitNetlifyForm } from '@/services/netlifyForm';
 
 const { t } = useI18n();
 
@@ -117,80 +116,24 @@ const messageSent = ref(false);
 
 const sendEzmail = async () => {
   sending.value = true;
-  
+
   try {
-    // These values would come from your EmailJS account
-    const serviceId = 'service_6tlvlos';
-    const templateId = 'template_gfvy1ts';
-    const publicKey = '_DcuCvNtpYC2WN3Ia';
-    
-    // Initialize EmailJS if not already initialized
-    if (!emailjs.init) {
-      emailjs.init(publicKey);
-    }
-    
-    // Parameters for notification email to admin
-    const templateParams = {
-      to_email: 'evertonbuzzi@gmail.com',
-      from_name: formData.name,
-      from_email: formData.email,
-      email: formData.email, // Adding this parameter as well for consistency
+    await submitNetlifyForm('contact', {
+      name: formData.name,
+      email: formData.email,
       phone: formData.phone,
       subject: formData.subject,
-      message: formData.message
-    };
-    
-    // 1. Send notification email to admin
-    await emailjs.send(serviceId, templateId, templateParams, publicKey);
-    
-    // 2. Send auto-reply email to the user
-    // Company information for the auto-reply email
-    const companyInfo = {
-      name: 'Saúde Pilates',
-      logo: window.location.origin + '/lotusb2.png', // Adjust path as needed
-      phone: '(47) 99914-1313', // Replace with your actual phone
-      whatsapp: '+351912351771', // Replace with your actual WhatsApp
-      website: window.location.origin,
-      instagram: 'https://instagram.com/saudepilatesapp', // Replace with your social media
-      facebook: 'https://facebook.com/saudepilatesapp' // Replace with your social media
-    };
-    
-    // Send auto-reply using our service
-    if (!formData.email) {
-      throw new Error('Recipient email is empty. Cannot send auto-reply.');
-    }
-    
-    // Try sending directly with emailjs instead of using the service
-    const autoReplyParams = {
-      to_name: formData.name || 'Cliente',
-      from_name: 'Saúde Pilates',
-      user_email: formData.email,
-      email: formData.email,
-      recipient: formData.email,
-      to_email: formData.email,
-      reply_to: formData.email,
-      subject: 'Recebemos sua mensagem - Saúde Pilates',
       message: formData.message,
-      company_logo: companyInfo.logo,
-      company_phone: companyInfo.phone,
-      company_whatsapp: companyInfo.whatsapp,
-      website_url: companyInfo.website,
-      instagram_url: companyInfo.instagram,
-      facebook_url: companyInfo.facebook,
-      whatsapp_url: companyInfo.whatsapp ? `https://wa.me/${companyInfo.whatsapp.replace(/\D/g, '')}` : '',
-      current_year: new Date().getFullYear().toString()
-    };
-    
-    
-    // Send auto-reply directly using EmailJS
-    await emailjs.send('service_6tlvlos', 'template_p043u8o', autoReplyParams, publicKey);
-    
-    // Mark message as sent
+    });
+
     messageSent.value = true;
   } catch (error) {
-    console.error('Failed to send email:', error);
-    console.error('Error details:', error.status, error.text);
-    window.showErrorToast?.(t('contact.errorSending', { message: error.text || t('common.tryAgain') }));
+    console.error('Failed to send form:', error);
+    const detail =
+      import.meta.env.DEV
+        ? t('contact.errorSendingLocalDev')
+        : t('contact.errorSending', { message: error.message || t('common.tryAgain') });
+    window.showErrorToast?.(detail);
   } finally {
     sending.value = false;
   }

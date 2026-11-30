@@ -268,7 +268,7 @@
     "sending": "Enviando...",
     "sendMessageButton": "Enviar Mensaje",
     "errorSending": "Ocurrió un error al enviar su mensaje: {message}",
-    "errorGmailReconnect": "El envío no está disponible temporalmente. El administrador debe reconectar la cuenta de Gmail en EmailJS (emailjs.com)."
+    "errorSendingLocalDev": "Los formularios de Netlify solo funcionan en producción o con \"netlify dev\"."
   },
   "admin": {
     "dashboard": "Panel de Administrador",
@@ -815,7 +815,7 @@
     "submit": "Enviar",
     "sending": "Enviando...",
     "errorSending": "No se pudo enviar. Intente de nuevo.",
-    "errorGmailReconnect": "El envío no está disponible temporalmente. El administrador debe reconectar la cuenta de Gmail en EmailJS (emailjs.com)."
+    "errorSendingLocalDev": "Los formularios de Netlify solo funcionan en producción o con \"netlify dev\"."
   },
   "app": {
     "loading": "Cargando..."

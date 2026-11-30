@@ -114,16 +114,13 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { submitNetlifyForm } from '@/services/netlifyForm';
 
 const { t } = useI18n();
 
 const VISIT_COUNT_KEY = 'saudepilates_lead_visit_count';
 const LEAD_SUBMITTED_KEY = 'saudepilates_lead_submitted';
 const MAX_VISITS_TO_SHOW = 3;
-const EMAILJS_SERVICE = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'service_6tlvlos';
-const EMAILJS_TEMPLATE = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'template_gfvy1ts';
-const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || '_DcuCvNtpYC2WN3Ia';
-const LEAD_EMAIL = 'saudepilatess@gmail.com';
 
 const visible = ref(false);
 const sending = ref(false);
@@ -225,21 +222,14 @@ async function submit() {
       `Instagram: ${form.instagram || '-'}`
     ].join('\n');
 
-    const templateParams = {
-      to_email: LEAD_EMAIL,
-      from_name: form.name,
-      from_email: form.email,
+    await submitNetlifyForm('lead', {
+      name: form.name,
       email: form.email,
       phone: fullPhone,
-      subject: `Novo lead - SaúdePilates - ${form.name}`,
-      message
-    };
-
-    const emailjs = (await import('@emailjs/browser')).default;
-    if (typeof emailjs.init === 'function') {
-      emailjs.init(EMAILJS_PUBLIC_KEY);
-    }
-    await emailjs.send(EMAILJS_SERVICE, EMAILJS_TEMPLATE, templateParams, EMAILJS_PUBLIC_KEY);
+      businessType: form.businessType,
+      instagram: form.instagram,
+      message,
+    });
 
     try {
       localStorage.setItem(LEAD_SUBMITTED_KEY, 'true');
@@ -254,10 +244,12 @@ async function submit() {
     form.privacyAccepted = false;
   } catch (err) {
     console.error('Lead form send error:', err);
-    const msg = (err && (err.text || err.message)) || '';
-    const isGmailReconnect = /Invalid grant|reconnect your Gmail|Gmail_API/i.test(msg);
+    const detail =
+      import.meta.env.DEV
+        ? t('leadModal.errorSendingLocalDev')
+        : (err?.message || t('leadModal.errorSending'));
     if (typeof window !== 'undefined' && window.showErrorToast) {
-      window.showErrorToast(isGmailReconnect ? t('leadModal.errorGmailReconnect') : (msg || t('leadModal.errorSending')));
+      window.showErrorToast(detail);
     }
   } finally {
     sending.value = false;

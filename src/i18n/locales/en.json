@@ -268,7 +268,7 @@
     "sending": "Sending...",
     "sendMessageButton": "Send Message",
     "errorSending": "An error occurred while sending your message: {message}",
-    "errorGmailReconnect": "Sending is temporarily unavailable. The administrator needs to reconnect the Gmail account in EmailJS (emailjs.com)."
+    "errorSendingLocalDev": "Netlify forms only work in production or with \"netlify dev\"."
   },
   "admin": {
     "dashboard": "Admin Dashboard",
@@ -812,7 +812,7 @@
     "submit": "Send",
     "sending": "Sending...",
     "errorSending": "Could not send. Please try again.",
-    "errorGmailReconnect": "Sending is temporarily unavailable. The administrator needs to reconnect the Gmail account in EmailJS (emailjs.com)."
+    "errorSendingLocalDev": "Netlify forms only work in production or with \"netlify dev\"."
   },
   "app": {
     "loading": "Loading..."
