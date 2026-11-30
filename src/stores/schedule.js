@@ -8,13 +8,15 @@ import {
   addDoc, 
   updateDoc, 
   deleteDoc, 
+  setDoc,
   doc, 
   query, 
   where, 
   orderBy, 
   Timestamp 
 } from 'firebase/firestore';
-import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, formatDateYYYYMMDD, isSameDay } from '../utils/dateUtils';
+import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, formatDateYYYYMMDD, isSameDay, createNormalizedDate } from '../utils/dateUtils';
+import { useAuthStore } from './auth';
 
 export const useScheduleStore = defineStore('schedule', () => {
   const appointments = ref([]);
@@ -306,6 +308,114 @@ export const useScheduleStore = defineStore('schedule', () => {
     }
   };
   
+  const scheduleError = (code) => {
+    const error = new Error(code);
+    error.code = code;
+    return error;
+  };
+
+  const normalizeHm = (value) => {
+    if (!value || typeof value !== 'string') return '';
+    const match = value.match(/^(\d{1,2}):(\d{2})/);
+    if (!match) return '';
+    return `${match[1].padStart(2, '0')}:${match[2]}`;
+  };
+
+  /**
+   * Move a class to a new date and time. Admins can reschedule any class.
+   * Professors can reschedule only their own classes, and only for students assigned to them.
+   */
+  const rescheduleClass = async (appointment, { date, startTime }) => {
+    const classId = appointment?.classId || appointment?.id;
+    if (!classId) throw scheduleError('reschedule-not-allowed');
+    if (!date || !startTime) throw scheduleError('reschedule-invalid');
+
+    const classRef = doc(db, 'scheduledClasses', classId);
+    const classSnap = await getDoc(classRef);
+    if (!classSnap.exists()) throw scheduleError('reschedule-not-allowed');
+
+    const data = classSnap.data();
+    const authStore = useAuthStore();
+
+    if (!authStore.isAdmin) {
+      if (!authStore.isProfessor || data.professorId !== authStore.userId) {
+        throw scheduleError('reschedule-not-allowed');
+      }
+      if (!data.experimental) {
+        const studentSnap = await getDoc(doc(db, 'users', data.studentId));
+        const student = studentSnap.exists() ? studentSnap.data() : null;
+        const belongs = student && (
+          student.professorId === authStore.userId ||
+          student.professorId === 'rotation'
+        );
+        if (!belongs) throw scheduleError('reschedule-not-allowed');
+      }
+    }
+
+    const [year, month, day] = date.split('-').map(Number);
+    const newDate = createNormalizedDate(year, month, day);
+    const normalizedTime = normalizeHm(startTime);
+    if (!normalizedTime || Number.isNaN(newDate.getTime())) {
+      throw scheduleError('reschedule-invalid');
+    }
+
+    const oldDate = firebaseTimestampToLocalDate(data.date);
+    const oldTime = normalizeHm(data.startTime || data.time || '');
+    const sameDay = isSameDay(oldDate, newDate);
+    if (sameDay && oldTime === normalizedTime) {
+      return { unchanged: true };
+    }
+
+    if (!data.experimental && data.studentId && data.professorId) {
+      const existingQuery = query(
+        collection(db, 'scheduledClasses'),
+        where('professorId', '==', data.professorId),
+        where('studentId', '==', data.studentId)
+      );
+      const existingSnapshot = await getDocs(existingQuery);
+      for (const existingDoc of existingSnapshot.docs) {
+        if (existingDoc.id === classId) continue;
+        const existing = existingDoc.data();
+        const existingDate = firebaseTimestampToLocalDate(existing.date);
+        if (
+          isSameDay(existingDate, newDate) &&
+          normalizeHm(existing.startTime || existing.time || '') === normalizedTime
+        ) {
+          throw scheduleError('class-already-exists');
+        }
+      }
+    }
+
+    await updateDoc(classRef, {
+      date: dateToFirebaseTimestamp(newDate),
+      startTime: normalizedTime,
+      updatedAt: Timestamp.now()
+    });
+
+    if (!sameDay && data.studentId && data.professorId) {
+      const oldId = `${data.studentId}_${data.professorId}_${formatDateYYYYMMDD(oldDate)}`;
+      const newId = `${data.studentId}_${data.professorId}_${formatDateYYYYMMDD(newDate)}`;
+      if (oldId !== newId) {
+        const oldRef = doc(db, 'attendanceRecords', oldId);
+        const oldSnap = await getDoc(oldRef);
+        if (oldSnap.exists()) {
+          const newRef = doc(db, 'attendanceRecords', newId);
+          const newSnap = await getDoc(newRef);
+          if (!newSnap.exists()) {
+            await setDoc(newRef, {
+              ...oldSnap.data(),
+              date: dateToFirebaseTimestamp(newDate),
+              updatedAt: Timestamp.now()
+            });
+          }
+          await deleteDoc(oldRef);
+        }
+      }
+    }
+
+    return { id: classId };
+  };
+
   /**
    * Delete an appointment
    * @param {string} id - ID of the appointment to delete
@@ -464,6 +574,7 @@ export const useScheduleStore = defineStore('schedule', () => {
     fetchCompanySchedule,
     addAppointment,
     updateAppointment,
+    rescheduleClass,
     deleteAppointment
   };
 });

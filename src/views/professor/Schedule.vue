@@ -129,6 +129,16 @@
                               {{ $t('professor.registerAttendance') }}
                             </button>
                             <button
+                              @click.stop="openReschedule(appointment)"
+                              class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                              role="menuitem"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                              </svg>
+                              {{ $t('professor.reschedule') }}
+                            </button>
+                            <button
                               v-if="!appointment.experimental"
                               @click.stop="makeEvolution(appointment)"
                               class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
@@ -332,6 +342,14 @@
         </div>
       </div>
 
+      <RescheduleClassModal
+        :open="showRescheduleModal"
+        :appointment="selectedAppointment"
+        :submitting="isRescheduling"
+        @close="closeRescheduleModal"
+        @submit="submitReschedule"
+      />
+
       <!-- Attendance Modal -->
       <div v-if="showAttendanceModal" class="fixed inset-0 overflow-y-auto h-full w-full z-50" @click.self="closeAttendanceModal">
         <div class="relative top-20 mx-auto p-5 w-96 rounded-lg bg-white" style="box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05);">
@@ -390,6 +408,7 @@ import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, createNormalized
 import { collection, addDoc, query, where, getDocs, getDoc, doc, updateDoc, deleteDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 
 const { t, locale } = useI18n();
 
@@ -417,6 +436,8 @@ const scheduledClasses = ref([]);
 // Modal states
 const showScheduleModal = ref(false);
 const showAttendanceModal = ref(false);
+const showRescheduleModal = ref(false);
+const isRescheduling = ref(false);
 const selectedAppointment = ref(null);
 const selectedDateForSchedule = ref(null);
 const openDropdownId = ref(null);
@@ -734,6 +755,42 @@ const closeScheduleModal = () => {
   isExperimental.value = false;
   experimentalStudentName.value = '';
   experimentalPrice.value = null;
+};
+
+const openReschedule = (appointment) => {
+  selectedAppointment.value = appointment;
+  closeDropdown();
+  showRescheduleModal.value = true;
+};
+
+const closeRescheduleModal = () => {
+  showRescheduleModal.value = false;
+};
+
+const submitReschedule = async ({ date, startTime: nextTime }) => {
+  if (!selectedAppointment.value) return;
+
+  try {
+    isRescheduling.value = true;
+    await scheduleStore.rescheduleClass(selectedAppointment.value, {
+      date,
+      startTime: nextTime
+    });
+    window.showSuccessToast?.(t('professor.classRescheduled'));
+    closeRescheduleModal();
+    await fetchAppointments();
+  } catch (error) {
+    console.error('Error rescheduling class:', error);
+    if (error.code === 'class-already-exists') {
+      window.showErrorToast?.(t('professor.classAlreadyAtTime'));
+    } else if (error.code === 'reschedule-not-allowed') {
+      window.showErrorToast?.(t('professor.rescheduleNotAllowed'));
+    } else {
+      window.showErrorToast?.(t('professor.errorReschedulingClass'));
+    }
+  } finally {
+    isRescheduling.value = false;
+  }
 };
 
 // Register presence
@@ -1124,8 +1181,11 @@ const fetchAppointments = async () => {
       }
     });
     
-    // Convert map back to array
-    appointments.value = Array.from(uniqueAppointmentsMap.values());
+    const ownedStudentIds = new Set(students.value.map(student => student.id));
+    appointments.value = Array.from(uniqueAppointmentsMap.values()).filter(appointment => {
+      if (appointment.experimental) return appointment.professorId === authStore.userId;
+      return ownedStudentIds.has(appointment.studentId);
+    });
     
   } catch (error) {
     console.error('Error fetching appointments:', error);
@@ -1320,10 +1380,8 @@ onMounted(async () => {
     return;
   }
   
-  await Promise.all([
-    fetchStudents(),
-    fetchAppointments()
-  ]);
+  await fetchStudents();
+  await fetchAppointments();
   
   // Add click outside handler
   document.addEventListener('click', handleClickOutside);

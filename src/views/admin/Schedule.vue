@@ -162,6 +162,7 @@
                           :open="openDropdownId === appointment.id"
                           :dropdown-style="dropdownStyle"
                           @register="registerPresence"
+                          @reschedule="openReschedule"
                           @delete="deleteAppointment"
                         />
                       </div>
@@ -218,6 +219,7 @@
                             :open="openDropdownId === appointment.id"
                             :dropdown-style="dropdownStyle"
                             @register="registerPresence"
+                            @reschedule="openReschedule"
                             @delete="deleteAppointment"
                           />
                         </div>
@@ -423,6 +425,14 @@
           </div>
         </div>
       </div>
+      <RescheduleClassModal
+        :open="showRescheduleModal"
+        :appointment="selectedAppointment"
+        :submitting="isRescheduling"
+        @close="closeRescheduleModal"
+        @submit="submitReschedule"
+      />
+
       <!-- Attendance Modal -->
       <div v-if="showAttendanceModal" class="fixed inset-0 overflow-y-auto h-full w-full z-50" @click.self="closeAttendanceModal">
         <div class="relative top-20 mx-auto p-5 w-96 rounded-lg bg-white" style="box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05);">
@@ -477,6 +487,7 @@ import { useStudentsStore } from '../../stores/students';
 import { useAttendanceStore } from '../../stores/attendance';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import ScheduleAppointmentMenu from '@/components/admin/ScheduleAppointmentMenu.vue';
+import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 import { 
   startOfWeek, 
   endOfWeek, 
@@ -542,6 +553,8 @@ const scheduledClasses = ref([]);
 // Modal states
 const showScheduleModal = ref(false);
 const showAttendanceModal = ref(false);
+const showRescheduleModal = ref(false);
+const isRescheduling = ref(false);
 const selectedAppointment = ref(null);
 const selectedDateForSchedule = ref(null);
 const openDropdownId = ref(null);
@@ -1029,6 +1042,40 @@ const markAttendance = async (present) => {
     window.showErrorToast?.(t('professor.errorRegisteringAttendance') || 'Error registering attendance');
   } finally {
     loading.value = false;
+  }
+};
+
+const openReschedule = (appointment) => {
+  selectedAppointment.value = appointment;
+  closeDropdown();
+  showRescheduleModal.value = true;
+};
+
+const closeRescheduleModal = () => {
+  showRescheduleModal.value = false;
+};
+
+const submitReschedule = async ({ date, startTime: nextTime }) => {
+  if (!selectedAppointment.value) return;
+
+  try {
+    isRescheduling.value = true;
+    await scheduleStore.rescheduleClass(selectedAppointment.value, {
+      date,
+      startTime: nextTime
+    });
+    window.showSuccessToast?.(t('professor.classRescheduled'));
+    closeRescheduleModal();
+    await fetchAppointments();
+  } catch (error) {
+    console.error('Error rescheduling class:', error);
+    if (error.code === 'class-already-exists') {
+      window.showErrorToast?.(t('professor.classAlreadyAtTime'));
+    } else {
+      window.showErrorToast?.(t('professor.errorReschedulingClass'));
+    }
+  } finally {
+    isRescheduling.value = false;
   }
 };
 
