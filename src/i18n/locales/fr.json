@@ -61,6 +61,10 @@
       "sat": "Sam"
     },
     "of": "de",
+    "collapseDay": "Réduire {day}",
+    "expandDay": "Afficher {day}",
+    "collapseDay": "Réduire {day}",
+    "expandDay": "Afficher {day}",
     "paid": "Payé",
     "pending": "En attente",
     "overdue": "En retard",
@@ -99,6 +103,7 @@
     "selectStudentPlaceholder": "Sélectionnez un élève",
     "student": "Patient/Élève",
     "performedAt": "Date de réalisation",
+    "performedTime": "Heure",
     "listTitle": "Anamnèses réalisées",
     "listThisStudent": "Anamnèses de cet élève",
     "newAnamnesis": "Nouvelle anamnèse",

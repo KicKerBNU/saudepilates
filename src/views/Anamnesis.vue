@@ -33,7 +33,7 @@
                   class="hover:bg-gray-50 cursor-pointer"
                   @click="selectAnamnesis(item)"
                 >
-                  <td class="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{{ formatAnamnesisDate(item.performedAt || item.updatedAt) }}</td>
+                  <td class="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{{ formatAnamnesisDate(item.performedAt || item.updatedAt, item.performedTime) }}</td>
                   <td class="px-4 py-3 text-sm text-gray-900">{{ item.studentName }}</td>
                   <td class="px-4 py-3 text-sm text-right whitespace-nowrap">
                     <span class="text-indigo-600 hover:text-indigo-800 font-medium">{{ $t('anamnesis.viewEdit') }}</span>
@@ -92,7 +92,7 @@
                         : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
                     ]"
                   >
-                    {{ formatAnamnesisDate(a.performedAt || a.updatedAt) }}
+                    {{ formatAnamnesisDate(a.performedAt || a.updatedAt, a.performedTime) }}
                   </button>
                 </template>
               </div>
@@ -114,15 +114,26 @@
                   {{ $t('anamnesis.deletedSuccess') }}
                 </div>
 
-                <div>
-                  <label for="performedAt" class="block text-sm font-medium text-gray-700">{{ $t('anamnesis.performedAt') }}</label>
-                  <input
-                    id="performedAt"
-                    v-model="form.performedAt"
-                    type="date"
-                    required
-                    class="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-3"
-                  />
+                <div id="anamnesis-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="performedAt" class="block text-sm font-medium text-gray-700">{{ $t('anamnesis.performedAt') }}</label>
+                    <input
+                      id="performedAt"
+                      v-model="form.performedAt"
+                      type="date"
+                      required
+                      class="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-3"
+                    />
+                  </div>
+                  <div>
+                    <label for="performedTime" class="block text-sm font-medium text-gray-700">{{ $t('anamnesis.performedTime') }}</label>
+                    <input
+                      id="performedTime"
+                      v-model="form.performedTime"
+                      type="time"
+                      class="mt-1 block w-full rounded-md border border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm px-4 py-3"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -273,7 +284,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, watch } from 'vue';
+import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth';
@@ -302,6 +313,7 @@ const printData = ref(null);
 
 const form = reactive({
   performedAt: '',
+  performedTime: '',
   patientIdentification: '',
   mainComplaint: '',
   currentDiseaseHistory: '',
@@ -345,16 +357,18 @@ const anamnesisListSorted = computed(() => {
   return list;
 });
 
-function formatAnamnesisDate(iso) {
+function formatAnamnesisDate(iso, time) {
   if (!iso) return '—';
   const d = iso.slice(0, 10);
   const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}`;
+  const clock = /^\d{2}:\d{2}$/.test(time || '') ? ` ${time}` : '';
+  return `${day}/${m}/${y}${clock}`;
 }
 
 function resetFormToDefault() {
   const today = new Date().toISOString().slice(0, 10);
   form.performedAt = today;
+  form.performedTime = '';
   form.patientIdentification = '';
   form.mainComplaint = '';
   form.currentDiseaseHistory = '';
@@ -378,6 +392,7 @@ async function loadAnamnesisIntoForm(anamnesisId) {
   if (!data) return;
   const today = new Date().toISOString().slice(0, 10);
   form.performedAt = (data.performedAt || (data.updatedAt || data.createdAt || '').slice(0, 10) || today).slice(0, 10);
+  form.performedTime = /^\d{2}:\d{2}/.test(data.performedTime || '') ? data.performedTime.slice(0, 5) : '';
   form.patientIdentification = data.patientIdentification || '';
   form.mainComplaint = data.mainComplaint || '';
   form.currentDiseaseHistory = data.currentDiseaseHistory || '';
@@ -473,6 +488,7 @@ async function save() {
   try {
     const payload = {
       performedAt: form.performedAt,
+      performedTime: form.performedTime || '',
       patientIdentification: form.patientIdentification,
       mainComplaint: form.mainComplaint,
       currentDiseaseHistory: form.currentDiseaseHistory,
@@ -568,10 +584,29 @@ async function downloadAllPdf() {
   }
 }
 
+async function applySchedulePrefill() {
+  const studentId = String(route.query.studentId || '');
+  if (!studentId || !studentsList.value.some(student => student.id === studentId)) return;
+
+  selectedStudentId.value = studentId;
+  studentAnamnesesList.value = await anamnesisStore.getAnamnesesByStudentId(studentId);
+  selectedAnamnesisId.value = null;
+  resetFormToDefault();
+
+  const date = String(route.query.date || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) form.performedAt = date;
+  const time = String(route.query.time || '');
+  if (/^\d{2}:\d{2}$/.test(time)) form.performedTime = time;
+
+  await nextTick();
+  document.getElementById('anamnesis-form')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 onMounted(async () => {
   await loadStudents();
   const list = await anamnesisStore.getAllForCompany();
   allAnamnesis.value = list;
+  await applySchedulePrefill();
 });
 </script>
 

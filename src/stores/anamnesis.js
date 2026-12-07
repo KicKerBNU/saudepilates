@@ -81,10 +81,12 @@ export const useAnamnesisStore = defineStore('anamnesis', {
       this.error = null;
       const now = new Date().toISOString();
       const performedAt = data.performedAt || now.slice(0, 10);
+      const performedTime = /^\d{2}:\d{2}/.test(data.performedTime || '') ? data.performedTime.slice(0, 5) : '';
       const payload = {
         studentId,
         companyId: authStore.userProfile.companyId,
         performedAt,
+        performedTime,
         patientIdentification: data.patientIdentification || '',
         mainComplaint: data.mainComplaint || '',
         currentDiseaseHistory: data.currentDiseaseHistory || '',

@@ -46,14 +46,19 @@
         <!-- Weekly Calendar -->
         <div v-else class="bg-white rounded-lg shadow overflow-hidden">
           <!-- Calendar Header -->
-          <div class="grid grid-cols-7 gap-px bg-gray-200 border-b">
-            <div 
-              v-for="(day, index) in weekDays" 
-              :key="index" 
-              class="py-2 text-center bg-white"
+          <div class="grid gap-px bg-gray-200 border-b" :style="{ gridTemplateColumns: weekColumnTemplate }">
+            <button
+              v-for="(day, index) in weekDays"
+              :key="index"
+              type="button"
+              class="py-2 text-center bg-white hover:bg-gray-50 cursor-pointer"
+              :aria-expanded="!isDayCollapsed(index)"
+              :title="isDayCollapsed(index) ? $t('common.expandDay', { day: day.fullDayName }) : $t('common.collapseDay', { day: day.fullDayName })"
+              @click="toggleDayColumn(index)"
             >
-              <div 
-                class="text-sm font-semibold" 
+              <div
+                v-if="!isDayCollapsed(index)"
+                class="text-sm font-semibold"
                 :class="{
                   'text-gray-700': index !== 0 && index !== 6,
                   'text-red-500': index === 0 || index === 6
@@ -61,49 +66,80 @@
               >
                 {{ day.dayName }}
               </div>
-              <div 
+              <div
                 :class="[
-                  'text-sm font-medium mt-1 w-7 h-7 mx-auto flex items-center justify-center rounded-full',
+                  'text-sm font-medium w-7 h-7 mx-auto flex items-center justify-center rounded-full',
+                  isDayCollapsed(index) ? '' : 'mt-1',
                   day.isToday ? 'bg-indigo-600 text-white' : (index === 0 || index === 6) ? 'text-red-500' : 'text-gray-900'
                 ]"
               >
                 {{ day.dayNumber }}
               </div>
-            </div>
+            </button>
           </div>
 
           <!-- Calendar Days -->
-          <div class="grid grid-cols-7 gap-px bg-gray-200">
+          <div class="grid gap-px bg-gray-200" :style="{ gridTemplateColumns: weekColumnTemplate }">
             <div 
               v-for="(day, index) in weekDays" 
               :key="index" 
               :class="[
-                'min-h-[300px] p-3 relative',
+                'min-h-[300px] relative',
+                isDayCollapsed(index) ? 'cursor-pointer p-1' : 'p-3',
                 { 'bg-indigo-50': day.isToday },
                 { 'bg-white': !day.isToday && index !== 0 && index !== 6 },
                 { 'bg-red-50': !day.isToday && (index === 0 || index === 6) }
               ]"
-              @click="handleEmptySpaceClick(day.date, $event)"
+              @click="onDayCellClick(day, index, $event)"
             >
+              <div
+                v-if="isDayCollapsed(index)"
+                class="flex min-h-[280px] flex-col items-center justify-center gap-3"
+              >
+                <span
+                  class="text-sm font-semibold tracking-wide [writing-mode:vertical-rl]"
+                  :class="index === 0 || index === 6 ? 'text-red-500' : 'text-gray-700'"
+                >
+                  {{ day.fullDayName }}
+                </span>
+                <span
+                  v-if="day.appointments.length"
+                  class="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-medium text-white"
+                >
+                  {{ day.appointments.length }}
+                </span>
+              </div>
+
               <!-- Appointments for this day -->
-              <div class="space-y-2 overflow-y-auto pr-1 h-full">
+              <div v-else class="space-y-2 overflow-y-auto pr-1 h-full">
                 <div 
                   v-if="day.appointments.length === 0"
                   class="text-xs text-gray-400 italic text-center mt-2 cursor-pointer hover:text-gray-600"
                 >
                   {{ $t('professor.noClasses') }} - {{ $t('professor.clickToSchedule') }}
                 </div>
+                <div
+                  v-for="group in day.timeGroups"
+                  :key="group.key"
+                  class="flex flex-wrap gap-1"
+                >
+                <div
+                  v-if="group.appointments.length > 1"
+                  class="w-full text-[11px] font-semibold text-gray-700"
+                >
+                  {{ formatTimeRange(group.time, group.duration) }}
+                </div>
                 <div 
-                  v-for="appointment in day.appointments" 
+                  v-for="appointment in group.appointments" 
                   :key="appointment.id"
                   :data-appointment-id="appointment.id"
-                  class="p-2 text-xs rounded-md border-l-4 shadow-sm mb-2 relative cursor-pointer hover:shadow-md transition-shadow"
+                  class="min-w-0 grow shrink-0 basis-[calc(33.333%-0.25rem)] overflow-hidden p-2 text-xs rounded-md border-l-4 shadow-sm relative cursor-pointer hover:shadow-md transition-shadow"
                   :class="getAppointmentColor(appointment.type, appointment.present)"
                   @click.stop="toggleDropdown(appointment.id)"
                 >
                   <div class="font-medium flex items-center justify-between">
-                    <div class="relative flex-1">
-                      <span class="text-left">
+                    <div class="relative min-w-0 flex-1">
+                      <span class="text-left block truncate" :title="appointment.studentName">
                         {{ appointment.studentName }}
                       </span>
                       <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
@@ -139,6 +175,17 @@
                               {{ $t('professor.reschedule') }}
                             </button>
                             <button
+                              v-if="!appointment.experimental && appointment.studentId && !String(appointment.studentId).startsWith('experimental_')"
+                              @click.stop="openAnamnesis(appointment)"
+                              class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
+                              role="menuitem"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                              </svg>
+                              {{ $t('anamnesis.title') }}
+                            </button>
+                            <button
                               v-if="!appointment.experimental"
                               @click.stop="makeEvolution(appointment)"
                               class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
@@ -158,9 +205,10 @@
                       <span v-else class="text-red-600">✗</span>
                     </span>
                   </div>
-                  <div class="mt-1">
-                    <span class="font-semibold">{{ formatTimeRange(appointment.time, appointment.duration) }}</span>
+                  <div v-if="group.appointments.length === 1" class="mt-1">
+                    <span class="block truncate font-semibold">{{ formatTimeRange(appointment.time, appointment.duration) }}</span>
                   </div>
+                </div>
                 </div>
               </div>
             </div>
@@ -407,6 +455,8 @@ import { ptBR, enUS, es as esLocale, fr as frLocale } from 'date-fns/locale';
 import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, createNormalizedDate, formatDateYYYYMMDD, isSameDay as dateUtilsIsSameDay } from '../../utils/dateUtils';
 import { collection, addDoc, query, where, getDocs, getDoc, doc, updateDoc, deleteDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
+import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
+import { appointmentScheduleSlot, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 
@@ -455,6 +505,7 @@ const isCopying = ref(false);
 const isExperimental = ref(false);
 const experimentalStudentName = ref('');
 const experimentalPrice = ref(null);
+const { isDayCollapsed, toggleDayColumn, weekColumnTemplate } = useCollapsibleWeekDays();
 
 // Weekly calendar calculations
 const weekDays = computed(() => {
@@ -528,7 +579,8 @@ const weekDays = computed(() => {
       dayName: shortDayNames[i],
       fullDayName: dayNames[i],
       isToday,
-      appointments: dayAppointments
+      appointments: dayAppointments,
+      timeGroups: groupAppointmentsByTimeSlot(dayAppointments)
     });
   }
   
@@ -733,6 +785,14 @@ const closeDropdown = () => {
 };
 
 // Handle empty space click
+const onDayCellClick = (day, index, event) => {
+  if (isDayCollapsed(index)) {
+    toggleDayColumn(index);
+    return;
+  }
+  handleEmptySpaceClick(day.date, event);
+};
+
 const handleEmptySpaceClick = (dateString, event) => {
   // Only trigger if clicking on the day cell itself, not on appointments
   // Check if the click target is not an appointment card
@@ -803,6 +863,20 @@ const registerPresence = (appointment) => {
 // Close attendance modal
 const closeAttendanceModal = () => {
   showAttendanceModal.value = false;
+};
+
+const openAnamnesis = (appointment) => {
+  closeDropdown();
+  if (!appointment?.studentId || appointment.experimental) return;
+  const { date, time } = appointmentScheduleSlot(appointment);
+  router.push({
+    path: '/professor/anamnesis',
+    query: {
+      studentId: appointment.studentId,
+      ...(date ? { date } : {}),
+      ...(time ? { time } : {})
+    }
+  });
 };
 
 // Make evolution

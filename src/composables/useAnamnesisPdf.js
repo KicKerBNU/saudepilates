@@ -3,11 +3,12 @@ const TITLE_SIZE = 14;
 const MARGIN = 20;
 const LINE_HEIGHT = 6;
 
-function formatDateForPdf(iso) {
+function formatDateForPdf(iso, time) {
   if (!iso) return '—';
   const d = String(iso).slice(0, 10);
   const [y, m, day] = d.split('-');
-  return `${day}/${m}/${y}`;
+  const clock = /^\d{2}:\d{2}$/.test(time || '') ? ` ${time}` : '';
+  return `${day}/${m}/${y}${clock}`;
 }
 
 function addSection(doc, y, title, content) {
@@ -43,7 +44,7 @@ export async function generateSingleAnamnesisPdf(studentName, data, t) {
   y += LINE_HEIGHT;
   if (data.performedAt) {
     doc.setFont(undefined, 'normal');
-    const dateStr = formatDateForPdf(data.performedAt);
+    const dateStr = formatDateForPdf(data.performedAt, data.performedTime);
     doc.text(`${t('anamnesis.performedAt')}: ${dateStr}`, MARGIN, y);
     y += LINE_HEIGHT + 6;
   } else {
@@ -89,7 +90,7 @@ export async function generateAllAnamnesisPdf(studentsWithAnamnesis, studentsMap
     y += LINE_HEIGHT;
     if (data.performedAt) {
       doc.setFont(undefined, 'normal');
-      doc.text(`${t('anamnesis.performedAt')}: ${formatDateForPdf(data.performedAt)}`, MARGIN, y);
+      doc.text(`${t('anamnesis.performedAt')}: ${formatDateForPdf(data.performedAt, data.performedTime)}`, MARGIN, y);
       y += LINE_HEIGHT + 6;
     } else {
       y += 6;
@@ -109,7 +110,7 @@ export async function generateAllAnamnesisPdf(studentsWithAnamnesis, studentsMap
 
 export function getPrintContent(studentName, data, t) {
   const sections = [
-    { title: t('anamnesis.performedAt'), content: data.performedAt ? formatDateForPdf(data.performedAt) : '—' },
+    { title: t('anamnesis.performedAt'), content: data.performedAt ? formatDateForPdf(data.performedAt, data.performedTime) : '—' },
     { title: t('anamnesis.patientIdentification'), content: data.patientIdentification || '—' },
       { title: t('anamnesis.mainComplaint'), content: data.mainComplaint || '—' },
       { title: t('anamnesis.currentDiseaseHistory'), content: data.currentDiseaseHistory || '—' },

@@ -89,14 +89,19 @@
         <!-- Weekly Calendar -->
         <div v-else class="bg-white rounded-lg shadow overflow-hidden">
           <!-- Calendar Header -->
-          <div class="grid grid-cols-7 gap-px bg-gray-200 border-b">
-            <div 
-              v-for="(day, index) in weekDays" 
-              :key="index" 
-              class="py-2 text-center bg-white"
+          <div class="grid gap-px bg-gray-200 border-b" :style="{ gridTemplateColumns: weekColumnTemplate }">
+            <button
+              v-for="(day, index) in weekDays"
+              :key="index"
+              type="button"
+              class="py-2 text-center bg-white hover:bg-gray-50 cursor-pointer"
+              :aria-expanded="!isDayCollapsed(index)"
+              :title="isDayCollapsed(index) ? $t('common.expandDay', { day: day.fullDayName }) : $t('common.collapseDay', { day: day.fullDayName })"
+              @click="toggleDayColumn(index)"
             >
-              <div 
-                class="text-sm font-semibold" 
+              <div
+                v-if="!isDayCollapsed(index)"
+                class="text-sm font-semibold"
                 :class="{
                   'text-gray-700': index !== 0 && index !== 6,
                   'text-red-500': index === 0 || index === 6
@@ -104,32 +109,51 @@
               >
                 {{ day.dayName }}
               </div>
-              <div 
+              <div
                 :class="[
-                  'text-sm font-medium mt-1 w-7 h-7 mx-auto flex items-center justify-center rounded-full',
+                  'text-sm font-medium w-7 h-7 mx-auto flex items-center justify-center rounded-full',
+                  isDayCollapsed(index) ? '' : 'mt-1',
                   day.isToday ? 'bg-indigo-600 text-white' : (index === 0 || index === 6) ? 'text-red-500' : 'text-gray-900'
                 ]"
               >
                 {{ day.dayNumber }}
               </div>
-            </div>
+            </button>
           </div>
 
           <!-- Calendar Days -->
-          <div class="grid grid-cols-7 gap-px bg-gray-200">
+          <div class="grid gap-px bg-gray-200" :style="{ gridTemplateColumns: weekColumnTemplate }">
             <div 
               v-for="(day, index) in weekDays" 
               :key="index" 
               :class="[
-                'p-3 relative',
-                viewMode === 'cards' ? 'min-h-[300px]' : 'min-h-[220px]',
+                'relative',
+                isDayCollapsed(index) ? 'cursor-pointer p-1' : 'p-3',
+                isDayCollapsed(index) || viewMode === 'cards' ? 'min-h-[300px]' : 'min-h-[220px]',
                 { 'bg-indigo-50': day.isToday },
                 { 'bg-white': !day.isToday && index !== 0 && index !== 6 },
                 { 'bg-red-50': !day.isToday && (index === 0 || index === 6) }
               ]"
-              @click="handleEmptySpaceClick(day.date, $event)"
+              @click="onDayCellClick(day, index, $event)"
             >
-              <div class="space-y-2 overflow-y-auto pr-1 max-h-[calc(100vh-18rem)]">
+              <div
+                v-if="isDayCollapsed(index)"
+                class="flex min-h-[280px] flex-col items-center justify-center gap-3"
+              >
+                <span
+                  class="text-sm font-semibold tracking-wide [writing-mode:vertical-rl]"
+                  :class="index === 0 || index === 6 ? 'text-red-500' : 'text-gray-700'"
+                >
+                  {{ day.fullDayName }}
+                </span>
+                <span
+                  v-if="day.appointments.length"
+                  class="flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-medium text-white"
+                >
+                  {{ day.appointments.length }}
+                </span>
+              </div>
+              <div v-else class="space-y-2 overflow-y-auto pr-1 max-h-[calc(100vh-18rem)]">
                 <div
                   v-if="day.appointments.length === 0"
                   class="text-xs text-gray-400 italic text-center mt-2 cursor-pointer hover:text-gray-600"
@@ -137,42 +161,55 @@
                   {{ $t('professor.noClasses') }} - {{ $t('professor.clickToSchedule') }}
                 </div>
 
-                <!-- Cards view: one card per student -->
+                <!-- Cards view: students at the same time sit side by side -->
                 <template v-if="viewMode === 'cards'">
                   <div
-                    v-for="appointment in day.appointments"
-                    :key="appointment.id"
-                    data-schedule-item
-                    :data-appointment-id="appointment.id"
-                    class="p-2 text-xs rounded-md border-l-4 shadow-sm mb-2 relative cursor-pointer hover:shadow-md transition-shadow"
-                    :class="getAppointmentColor(appointment.type, appointment.present)"
-                    @click.stop="toggleDropdown(appointment.id)"
+                    v-for="group in day.stackedGroups"
+                    :key="group.key"
+                    class="flex flex-wrap gap-1"
                   >
-                    <div class="font-medium flex items-center justify-between">
-                      <div class="relative flex-1 min-w-0">
-                        <div class="text-sm truncate">
-                          {{ appointment.studentName }}
-                          <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
-                            {{ $t('professor.experimental') }}
-                          </span>
-                        </div>
-                        <div class="text-xs text-gray-600 mt-1 truncate">{{ appointment.professorName }}</div>
-                        <ScheduleAppointmentMenu
-                          :appointment="appointment"
-                          :open="openDropdownId === appointment.id"
-                          :dropdown-style="dropdownStyle"
-                          @register="registerPresence"
-                          @reschedule="openReschedule"
-                          @delete="deleteAppointment"
-                        />
-                      </div>
-                      <span v-if="appointment.present !== null && appointment.present !== undefined" class="ml-2 shrink-0">
-                        <span v-if="appointment.present" class="text-green-600">✓</span>
-                        <span v-else class="text-red-600">✗</span>
-                      </span>
+                    <div
+                      v-if="group.appointments.length > 1"
+                      class="w-full text-[11px] font-semibold text-gray-700"
+                    >
+                      {{ formatTimeRange(group.time, group.duration) }}
                     </div>
-                    <div class="mt-1">
-                      <span class="font-semibold">{{ formatTimeRange(appointment.time, appointment.duration) }}</span>
+                    <div
+                      v-for="appointment in group.appointments"
+                      :key="appointment.id"
+                      data-schedule-item
+                      :data-appointment-id="appointment.id"
+                      class="min-w-0 grow shrink-0 basis-[calc(33.333%-0.25rem)] overflow-hidden p-2 text-xs rounded-md border-l-4 shadow-sm relative cursor-pointer hover:shadow-md transition-shadow"
+                      :class="getAppointmentColor(appointment.type, appointment.present)"
+                      @click.stop="toggleDropdown(appointment.id)"
+                    >
+                      <div class="font-medium flex items-center justify-between">
+                        <div class="relative flex-1 min-w-0">
+                          <div class="text-sm truncate" :title="appointment.studentName">
+                            {{ appointment.studentName }}
+                            <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
+                              {{ $t('professor.experimental') }}
+                            </span>
+                          </div>
+                          <div class="text-xs text-gray-600 mt-1 truncate">{{ appointment.professorName }}</div>
+                          <ScheduleAppointmentMenu
+                            :appointment="appointment"
+                            :open="openDropdownId === appointment.id"
+                            :dropdown-style="dropdownStyle"
+                            @register="registerPresence"
+                            @reschedule="openReschedule"
+                            @anamnesis="openAnamnesis"
+                            @delete="deleteAppointment"
+                          />
+                        </div>
+                        <span v-if="appointment.present !== null && appointment.present !== undefined" class="ml-2 shrink-0">
+                          <span v-if="appointment.present" class="text-green-600">✓</span>
+                          <span v-else class="text-red-600">✗</span>
+                        </span>
+                      </div>
+                      <div v-if="group.appointments.length === 1" class="mt-1">
+                        <span class="block truncate font-semibold">{{ formatTimeRange(appointment.time, appointment.duration) }}</span>
+                      </div>
                     </div>
                   </div>
                 </template>
@@ -197,12 +234,12 @@
                         {{ $t('admin.scheduleStudentsAtTime', { count: group.appointments.length }) }}
                       </span>
                     </div>
-                    <div class="divide-y divide-gray-100">
+                    <div class="flex flex-wrap">
                       <div
                         v-for="appointment in group.appointments"
                         :key="appointment.id"
                         :data-appointment-id="appointment.id"
-                        class="flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-xs hover:bg-gray-50"
+                        class="flex min-w-0 grow shrink-0 basis-1/3 cursor-pointer items-center justify-between gap-2 overflow-hidden border-l border-gray-100 px-2 py-1.5 text-xs first:border-l-0 hover:bg-gray-50"
                         :class="getStackedRowClass(appointment)"
                         @click.stop="toggleDropdown(appointment.id)"
                       >
@@ -220,6 +257,7 @@
                             :dropdown-style="dropdownStyle"
                             @register="registerPresence"
                             @reschedule="openReschedule"
+                            @anamnesis="openAnamnesis"
                             @delete="deleteAppointment"
                           />
                         </div>
@@ -526,6 +564,8 @@ import {
   Timestamp 
 } from 'firebase/firestore';
 import { db } from '../../firebase/config';
+import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
+import { appointmentScheduleSlot, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import { ptBR, enUS } from 'date-fns/locale';
 import esLocale from 'date-fns/locale/es';
 import frLocale from 'date-fns/locale/fr';
@@ -571,6 +611,7 @@ const isSubmitting = ref(false);
 const isExperimental = ref(false);
 const experimentalStudentName = ref('');
 const experimentalPrice = ref(null);
+const { isDayCollapsed, toggleDayColumn, weekColumnTemplate } = useCollapsibleWeekDays();
 
 // Breadcrumb
 const breadcrumbItems = computed(() => {
@@ -587,46 +628,6 @@ const breadcrumbItems = computed(() => {
 const setViewMode = (mode) => {
   viewMode.value = mode;
   localStorage.setItem(SCHEDULE_VIEW_MODE_KEY, mode);
-};
-
-const normalizeTimeKey = (timeString) => {
-  if (!timeString) return 'unknown';
-  if (/^\d{1,2}:\d{2}$/.test(timeString)) {
-    const [hours, minutes] = timeString.split(':');
-    return `${hours.padStart(2, '0')}:${minutes}`;
-  }
-  try {
-    const parsed = typeof timeString === 'string' && timeString.includes('T')
-      ? parseISO(timeString)
-      : new Date(timeString);
-    if (!isNaN(parsed.getTime())) {
-      return format(parsed, 'HH:mm');
-    }
-  } catch {
-    // fall through
-  }
-  return String(timeString);
-};
-
-const groupAppointmentsByTimeSlot = (dayAppointments) => {
-  const groups = new Map();
-  for (const appointment of dayAppointments) {
-    const key = normalizeTimeKey(appointment.time);
-    if (!groups.has(key)) {
-      groups.set(key, {
-        key,
-        time: appointment.time,
-        duration: appointment.duration || 60,
-        appointments: []
-      });
-    }
-    const group = groups.get(key);
-    group.appointments.push(appointment);
-    group.duration = Math.max(group.duration || 60, appointment.duration || 60);
-  }
-  return Array.from(groups.values()).sort((a, b) =>
-    normalizeTimeKey(a.time).localeCompare(normalizeTimeKey(b.time))
-  );
 };
 
 const getStackedRowClass = (appointment) => {
@@ -1079,6 +1080,20 @@ const submitReschedule = async ({ date, startTime: nextTime }) => {
   }
 };
 
+const openAnamnesis = (appointment) => {
+  closeDropdown();
+  if (!appointment?.studentId || appointment.experimental) return;
+  const { date, time } = appointmentScheduleSlot(appointment);
+  router.push({
+    path: '/admin/anamnesis',
+    query: {
+      studentId: appointment.studentId,
+      ...(date ? { date } : {}),
+      ...(time ? { time } : {})
+    }
+  });
+};
+
 // Delete appointment
 const deleteAppointment = async (appointment) => {
   closeDropdown();
@@ -1118,6 +1133,14 @@ const handleClickOutside = (event) => {
 };
 
 // Handle empty space click to open schedule modal
+const onDayCellClick = (day, index, event) => {
+  if (isDayCollapsed(index)) {
+    toggleDayColumn(index);
+    return;
+  }
+  handleEmptySpaceClick(day.date, event);
+};
+
 const handleEmptySpaceClick = (dateString, event) => {
   // Only trigger if clicking on the day cell itself, not on appointments
   const isAppointmentClick = event.target.closest('[data-schedule-item]');

@@ -33,6 +33,18 @@
           {{ $t('professor.reschedule') }}
         </button>
         <button
+          v-if="showAnamnesis"
+          type="button"
+          class="flex w-full items-center px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-100"
+          role="menuitem"
+          @click.stop="$emit('anamnesis', appointment)"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="mr-2 h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          {{ $t('anamnesis.title') }}
+        </button>
+        <button
           type="button"
           class="flex w-full items-center px-4 py-2 text-left text-sm text-red-700 hover:bg-red-50"
           role="menuitem"
@@ -49,11 +61,19 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   appointment: { type: Object, required: true },
   open: { type: Boolean, default: false },
   dropdownStyle: { type: Object, default: () => ({}) }
 });
 
-defineEmits(['register', 'reschedule', 'delete']);
+defineEmits(['register', 'reschedule', 'anamnesis', 'delete']);
+
+const showAnamnesis = computed(() => {
+  const studentId = props.appointment?.studentId;
+  if (!studentId || props.appointment?.experimental) return false;
+  return !String(studentId).startsWith('experimental_');
+});
 </script>
