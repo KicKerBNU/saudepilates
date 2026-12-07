@@ -557,6 +557,10 @@ export const useAuthStore = defineStore('auth', {
     },
     
     async updateCompanyLanguage(companyId, language) {
+      return this.updateCompanySettings(companyId, { language });
+    },
+
+    async updateCompanySettings(companyId, fields) {
       if (!this.isAdmin) {
         throw new Error('Only administrators can update company settings');
       }
@@ -567,7 +571,7 @@ export const useAuthStore = defineStore('auth', {
       try {
         const companyRef = doc(db, 'companies', companyId);
         await updateDoc(companyRef, {
-          language: language,
+          ...fields,
           updatedAt: new Date().toISOString()
         });
         
@@ -575,7 +579,7 @@ export const useAuthStore = defineStore('auth', {
         if (this.companyInfo && this.companyInfo.id === companyId) {
           this.companyInfo = {
             ...this.companyInfo,
-            language: language
+            ...fields
           };
         }
         

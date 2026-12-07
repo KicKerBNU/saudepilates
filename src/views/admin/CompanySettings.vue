@@ -115,6 +115,28 @@
               </button>
             </div>
           </div>
+
+          <div class="border-t border-gray-200 pt-6">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <p class="text-sm font-medium text-gray-700">{{ $t('admin.blurMonthlyRevenue') }}</p>
+                <p class="mt-1 text-sm text-gray-500">{{ $t('admin.blurMonthlyRevenueDesc') }}</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="blurMonthlyRevenue"
+                :class="blurMonthlyRevenue ? 'bg-indigo-600' : 'bg-gray-200'"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                @click="toggleBlurMonthlyRevenue"
+              >
+                <span
+                  :class="blurMonthlyRevenue ? 'translate-x-5' : 'translate-x-0'"
+                  class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition"
+                />
+              </button>
+            </div>
+          </div>
           
           <!-- Save Button -->
           <div class="flex justify-end mt-6">
@@ -165,6 +187,8 @@ const authStore = useAuthStore();
 // State
 const companyLanguage = ref('pt'); // Default to Portuguese
 const originalLanguage = ref('pt');
+const blurMonthlyRevenue = ref(true);
+const originalBlurMonthlyRevenue = ref(true);
 const isSaving = ref(false);
 const successMessage = ref('');
 const errorMessage = ref('');
@@ -188,7 +212,8 @@ const breadcrumbItems = computed(() => {
 
 // Check if there are changes
 const hasChanges = computed(() => {
-  return companyLanguage.value !== originalLanguage.value;
+  return companyLanguage.value !== originalLanguage.value
+    || blurMonthlyRevenue.value !== originalBlurMonthlyRevenue.value;
 });
 
 // Load company settings
@@ -210,6 +235,9 @@ const loadCompanySettings = async () => {
       companyLanguage.value = 'pt';
       originalLanguage.value = 'pt';
     }
+    const blur = companyInfo?.blurMonthlyRevenue !== false;
+    blurMonthlyRevenue.value = blur;
+    originalBlurMonthlyRevenue.value = blur;
   } catch (error) {
     console.error('Error loading company settings:', error);
     errorMessage.value = t('admin.errorLoadingCompanySettings');
@@ -219,6 +247,12 @@ const loadCompanySettings = async () => {
 // Select language
 const selectLanguage = (lang) => {
   companyLanguage.value = lang;
+  errorMessage.value = '';
+  successMessage.value = '';
+};
+
+const toggleBlurMonthlyRevenue = () => {
+  blurMonthlyRevenue.value = !blurMonthlyRevenue.value;
   errorMessage.value = '';
   successMessage.value = '';
 };
@@ -238,10 +272,14 @@ const saveSettings = async () => {
     }
     
     // Update company language in Firestore
-    await authStore.updateCompanyLanguage(companyId, companyLanguage.value);
+    await authStore.updateCompanySettings(companyId, {
+      language: companyLanguage.value,
+      blurMonthlyRevenue: blurMonthlyRevenue.value
+    });
     
     // Update local state
     originalLanguage.value = companyLanguage.value;
+    originalBlurMonthlyRevenue.value = blurMonthlyRevenue.value;
     
     successMessage.value = t('admin.settingsSaved');
     
