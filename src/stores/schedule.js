@@ -17,6 +17,7 @@ import {
 } from 'firebase/firestore';
 import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, formatDateYYYYMMDD, isSameDay, createNormalizedDate } from '../utils/dateUtils';
 import { useAuthStore } from './auth';
+import { usePaymentsStore } from './payments';
 
 export const useScheduleStore = defineStore('schedule', () => {
   const appointments = ref([]);
@@ -391,6 +392,11 @@ export const useScheduleStore = defineStore('schedule', () => {
       startTime: normalizedTime,
       updatedAt: Timestamp.now()
     });
+
+    if (data.experimental) {
+      const paymentsStore = usePaymentsStore();
+      await paymentsStore.moveExperimentalClassPayments(classId, newDate);
+    }
 
     if (!sameDay && data.studentId && data.professorId) {
       const oldId = `${data.studentId}_${data.professorId}_${formatDateYYYYMMDD(oldDate)}`;

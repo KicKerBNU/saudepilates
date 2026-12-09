@@ -448,6 +448,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { useScheduleStore } from '../../stores/schedule';
+import { usePaymentsStore } from '../../stores/payments';
 import { useStudentsStore } from '../../stores/students';
 import { useAttendanceStore } from '../../stores/attendance';
 import { isSameDay, format, parseISO, addDays, addWeeks, startOfMonth, endOfMonth, startOfYear, endOfYear, startOfDay, isAfter, isToday } from 'date-fns';
@@ -466,6 +467,7 @@ const router = useRouter();
 const route = useRoute();
 const authStore = useAuthStore();
 const scheduleStore = useScheduleStore();
+const paymentsStore = usePaymentsStore();
 const studentsStore = useStudentsStore();
 const attendanceStore = useAttendanceStore();
 
@@ -1154,7 +1156,23 @@ const scheduleClass = async () => {
         classData.studentId = selectedStudent.value;
       }
       
-      await addDoc(collection(db, 'scheduledClasses'), classData);
+      const classRef = await addDoc(collection(db, 'scheduledClasses'), classData);
+
+      if (isExperimental.value && Number(classData.experimentalPrice) > 0) {
+        try {
+          await paymentsStore.recordExperimentalClassPayment({
+            classId: classRef.id,
+            studentId: classData.studentId,
+            studentName: classData.experimentalStudentName,
+            professorId: classData.professorId,
+            price: classData.experimentalPrice,
+            classDate
+          });
+        } catch (paymentError) {
+          await deleteDoc(classRef);
+          throw paymentError;
+        }
+      }
       
       createdCount++;
     }

@@ -520,8 +520,12 @@ const fetchData = async () => {
       return {
         ...payment,
         status: 'paid', // Force status to be paid
-        studentName: student ? student.studentName : t('admin.studentId', { id: payment.studentId?.substring(0, 6) }),
-        planTitle: student ? student.planTitle : t('admin.planNotFound')
+        studentName: student
+          ? student.studentName
+          : (payment.studentName || t('admin.studentId', { id: payment.studentId?.substring(0, 6) })),
+        planTitle: student
+          ? student.planTitle
+          : (payment.experimental ? t('professor.experimentalClass') : t('admin.planNotFound'))
       };
     });
     

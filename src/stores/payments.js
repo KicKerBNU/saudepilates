@@ -14,6 +14,24 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuthStore } from './auth';
+import { firebaseTimestampToLocalDate } from '../utils/dateUtils';
+
+let experimentalBackfillPromise = null;
+
+function startExperimentalBackfill(store) {
+  const authStore = useAuthStore();
+  if (!authStore.isAdmin && !authStore.isProfessor) {
+    return Promise.resolve({ created: 0 });
+  }
+  if (!experimentalBackfillPromise) {
+    experimentalBackfillPromise = store.backfillExperimentalClassPayments().catch((error) => {
+      experimentalBackfillPromise = null;
+      console.error('Error recording existing trial payments:', error);
+      return { created: 0 };
+    });
+  }
+  return experimentalBackfillPromise;
+}
 
 const toDate = (val) => {
   if (!val) return null;
@@ -152,6 +170,8 @@ export const usePaymentsStore = defineStore('payments', {
         if (!authStore.companyId) {
           return [];
         }
+
+        await startExperimentalBackfill(this);
 
         if (studentId) {
           // Fetch payments for a specific student in this company
@@ -384,6 +404,10 @@ export const usePaymentsStore = defineStore('payments', {
       const authStore = useAuthStore();
       
       try {
+        if (authStore.companyId) {
+          await startExperimentalBackfill(this);
+        }
+
         let paymentsQuery;
         
         if (professorId) {
@@ -590,6 +614,196 @@ export const usePaymentsStore = defineStore('payments', {
 
       await deleteDoc(doc(db, 'professorPayouts', payoutId));
       this.professorPayouts = this.professorPayouts.filter(p => p.id !== payoutId);
+    },
+
+    async recordExperimentalClassPayment({ classId, studentId, studentName, professorId, price, classDate }) {
+      const authStore = useAuthStore();
+      if (!authStore.isAdmin && !authStore.isProfessor) {
+        throw new Error('Only administrators and professors can record a trial payment');
+      }
+      if (!authStore.companyId) {
+        throw new Error('Payment must be associated with a company');
+      }
+
+      const amount = Number(price);
+      if (!classId || !studentId || !Number.isFinite(amount) || amount <= 0) return null;
+
+      const existingSnapshot = await getDocs(query(
+        collection(db, 'studentPayments'),
+        where('scheduledClassId', '==', classId)
+      ));
+      if (!existingSnapshot.empty) {
+        const existingPayment = existingSnapshot.docs[0];
+        const existingData = existingPayment.data();
+        if (professorId && Number(existingData.commissionAmount) > 0) {
+          const professorSnapshot = await getDocs(query(
+            collection(db, 'professorPayments'),
+            where('scheduledClassId', '==', classId)
+          ));
+          if (professorSnapshot.empty) {
+            await addDoc(collection(db, 'professorPayments'), {
+              amount: Number(existingData.commissionAmount),
+              originalStudentPayment: amount,
+              commissionPercent: Number(existingData.commissionPercent) || 0,
+              studentPaymentId: existingPayment.id,
+              scheduledClassId: classId,
+              studentId,
+              studentName: studentName || existingData.studentName || '',
+              professorId,
+              paymentDate: existingData.paymentDate,
+              experimental: true,
+              companyId: authStore.companyId,
+              createdAt: Timestamp.now(),
+              createdBy: authStore.userId
+            });
+          }
+        }
+        return { studentPaymentId: existingPayment.id, alreadyRecorded: true };
+      }
+
+      let commissionPercent = 0;
+      if (professorId) {
+        const professorSnap = await getDoc(doc(db, 'users', professorId));
+        if (professorSnap.exists()) {
+          const commission = professorSnap.data().commission;
+          commissionPercent = typeof commission === 'number' ? commission : parseFloat(commission) || 0;
+        }
+      }
+      if (!Number.isFinite(commissionPercent) || commissionPercent < 0) commissionPercent = 0;
+
+      const commissionAmount = (amount * commissionPercent) / 100;
+      const paymentDate = classDate instanceof Date ? classDate : new Date(classDate);
+      const now = Timestamp.now();
+      const paymentTimestamp = Timestamp.fromDate(paymentDate);
+
+      const studentPayment = {
+        finalAmount: amount,
+        amount,
+        originalAmount: amount,
+        discountAmount: 0,
+        discountPercent: 0,
+        paymentDate: paymentTimestamp,
+        studentId,
+        studentName: studentName || '',
+        professorId: professorId || null,
+        experimental: true,
+        scheduledClassId: classId,
+        companyId: authStore.companyId,
+        commissionPercent,
+        commissionAmount,
+        period: 'month',
+        createdAt: now,
+        createdBy: authStore.userId
+      };
+
+      const studentRef = await addDoc(collection(db, 'studentPayments'), studentPayment);
+
+      if (professorId && commissionAmount > 0) {
+        await addDoc(collection(db, 'professorPayments'), {
+          amount: commissionAmount,
+          originalStudentPayment: amount,
+          commissionPercent,
+          studentPaymentId: studentRef.id,
+          scheduledClassId: classId,
+          studentId,
+          studentName: studentName || '',
+          professorId,
+          paymentDate: paymentTimestamp,
+          experimental: true,
+          companyId: authStore.companyId,
+          createdAt: now,
+          createdBy: authStore.userId
+        });
+      }
+
+      return { studentPaymentId: studentRef.id };
+    },
+
+    async removeExperimentalClassPayments(classId) {
+      if (!classId) return;
+
+      const collectionsToClear = ['studentPayments', 'professorPayments'];
+      for (const name of collectionsToClear) {
+        const snapshot = await getDocs(query(
+          collection(db, name),
+          where('scheduledClassId', '==', classId)
+        ));
+        for (const docSnap of snapshot.docs) {
+          await deleteDoc(docSnap.ref);
+        }
+      }
+    },
+
+    async backfillExperimentalClassPayments() {
+      const authStore = useAuthStore();
+      if (!authStore.isAdmin && !authStore.isProfessor) return { created: 0 };
+      if (!authStore.companyId) return { created: 0 };
+
+      const usersSnapshot = await getDocs(query(
+        collection(db, 'users'),
+        where('companyId', '==', authStore.companyId)
+      ));
+      const companyUserIds = new Set(usersSnapshot.docs.map(userDoc => userDoc.id));
+
+      const classesSnapshot = await getDocs(query(
+        collection(db, 'scheduledClasses'),
+        where('experimental', '==', true)
+      ));
+
+      const paymentsSnapshot = await getDocs(query(
+        collection(db, 'studentPayments'),
+        where('companyId', '==', authStore.companyId)
+      ));
+      const recordedClassIds = new Set(
+        paymentsSnapshot.docs
+          .map(paymentDoc => paymentDoc.data().scheduledClassId)
+          .filter(Boolean)
+      );
+
+      let created = 0;
+      for (const classDoc of classesSnapshot.docs) {
+        const data = classDoc.data();
+        if (!companyUserIds.has(data.professorId)) continue;
+        if (recordedClassIds.has(classDoc.id)) continue;
+
+        const price = Number(data.experimentalPrice);
+        if (!Number.isFinite(price) || price <= 0) continue;
+        if (!data.date || typeof data.date.toDate !== 'function') continue;
+
+        await this.recordExperimentalClassPayment({
+          classId: classDoc.id,
+          studentId: data.studentId || `experimental_${classDoc.id}`,
+          studentName: data.experimentalStudentName || '',
+          professorId: data.professorId,
+          price,
+          classDate: firebaseTimestampToLocalDate(data.date)
+        });
+        recordedClassIds.add(classDoc.id);
+        created += 1;
+      }
+
+      return { created };
+    },
+
+    async moveExperimentalClassPayments(classId, newDate) {
+      if (!classId || !newDate) return;
+      const paymentDate = newDate instanceof Date ? newDate : new Date(newDate);
+      if (Number.isNaN(paymentDate.getTime())) return;
+
+      const paymentTimestamp = Timestamp.fromDate(paymentDate);
+      const collectionsToMove = ['studentPayments', 'professorPayments'];
+      for (const name of collectionsToMove) {
+        const snapshot = await getDocs(query(
+          collection(db, name),
+          where('scheduledClassId', '==', classId)
+        ));
+        for (const docSnap of snapshot.docs) {
+          await updateDoc(docSnap.ref, {
+            paymentDate: paymentTimestamp,
+            updatedAt: Timestamp.now()
+          });
+        }
+      }
     }
   }
 });

@@ -557,7 +557,7 @@ const fetchData = async () => {
 
     allProfessorPayments.value = profPayments.map(p => ({
       ...p,
-      studentName: studentsMap[p.studentId] || p.studentId?.substring(0, 8) || '-'
+      studentName: studentsMap[p.studentId] || p.studentName || p.studentId?.substring(0, 8) || '-'
     }));
   } catch (error) {
     console.error('Error fetching data:', error);
