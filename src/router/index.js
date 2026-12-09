@@ -89,6 +89,10 @@ const routes = [
     meta: { requiresAuth: true, role: 'admin' }
   },
   {
+    path: '/admin/payments',
+    redirect: '/admin'
+  },
+  {
     path: '/admin/payments/new',
     name: 'PaymentRegistration',
     component: PaymentRegistration,

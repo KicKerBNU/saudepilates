@@ -63,7 +63,10 @@
                   <div class="ml-3 sm:ml-4">
                     <div class="flex flex-wrap items-center gap-2">
                       <h4 class="text-base sm:text-lg font-medium text-gray-900">{{ plan.title }}</h4>
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" 
+                      <span v-if="plan.onDemand" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        {{ $t('admin.onDemand') }}
+                      </span>
+                      <span v-else class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" 
                         :class="{
                           'bg-green-100 text-green-800': plan.sessionsPerWeek === 3,
                           'bg-yellow-100 text-yellow-800': plan.sessionsPerWeek === 2,
@@ -73,8 +76,10 @@
                       </span>
                     </div>
                     <div class="mt-1 text-sm text-gray-500">{{ plan.description || $t('admin.noDescriptionAvailable') }}</div>
-                    <div class="mt-2 text-sm font-medium text-gray-900">{{ currency }} {{ formatCurrency(plan.price) }}/{{ $t('admin.month') }}</div>
-                    <div class="mt-2 flex flex-wrap gap-2">
+                    <div class="mt-2 text-sm font-medium text-gray-900">
+                      {{ currency }} {{ formatCurrency(plan.price) }}/{{ plan.onDemand ? $t('admin.perClass') : $t('admin.month') }}
+                    </div>
+                    <div v-if="!plan.onDemand" class="mt-2 flex flex-wrap gap-2">
                       <span v-if="plan.discountQuarterly > 0" class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                         {{ $t('admin.quarterly') }}: {{ plan.discountQuarterly }}% {{ $t('admin.off') }}
                       </span>
@@ -179,6 +184,37 @@
                   </div>
 
                   <div>
+                    <label class="block text-sm font-medium text-gray-900">{{ $t('admin.billingType') }} *</label>
+                    <div class="mt-1 grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        @click="newPlan.onDemand = false"
+                        :class="[
+                          !newPlan.onDemand
+                            ? 'ring-2 ring-offset-2 ring-indigo-500 bg-indigo-600 text-white'
+                            : 'bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',
+                          'rounded-md py-3 px-3 text-sm font-semibold shadow-sm'
+                        ]"
+                      >
+                        {{ $t('admin.monthlyBilling') }}
+                      </button>
+                      <button
+                        type="button"
+                        @click="newPlan.onDemand = true"
+                        :class="[
+                          newPlan.onDemand
+                            ? 'ring-2 ring-offset-2 ring-indigo-500 bg-indigo-600 text-white'
+                            : 'bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',
+                          'rounded-md py-3 px-3 text-sm font-semibold shadow-sm'
+                        ]"
+                      >
+                        {{ $t('admin.onDemand') }}
+                      </button>
+                    </div>
+                    <p v-if="newPlan.onDemand" class="mt-2 text-sm text-gray-500">{{ $t('admin.onDemandDesc') }}</p>
+                  </div>
+
+                  <div v-if="!newPlan.onDemand">
                     <label for="sessionsPerWeek" class="block text-sm font-medium text-gray-900">
                       {{ $t('admin.sessionsPerWeek') }} *
                     </label>
@@ -205,7 +241,7 @@
 
                   <div>
                     <label for="price" class="block text-sm font-medium text-gray-900">
-                      {{ $t('admin.planPrice') }} *
+                      {{ newPlan.onDemand ? $t('admin.pricePerClass') : $t('admin.planPrice') }} *
                       <span v-if="formErrors.price" class="text-red-500 text-xs ml-1">({{ formErrors.price }})</span>
                     </label>
                     <div class="mt-1 relative rounded-md shadow-sm">
@@ -316,6 +352,37 @@
                   </div>
 
                   <div>
+                    <label class="block text-sm font-medium text-gray-900">{{ $t('admin.billingType') }}</label>
+                    <div class="mt-1 grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        @click="editingPlan.onDemand = false"
+                        :class="[
+                          !editingPlan.onDemand
+                            ? 'ring-2 ring-offset-2 ring-indigo-500 bg-indigo-600 text-white'
+                            : 'bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',
+                          'rounded-md py-3 px-3 text-sm font-semibold shadow-sm'
+                        ]"
+                      >
+                        {{ $t('admin.monthlyBilling') }}
+                      </button>
+                      <button
+                        type="button"
+                        @click="editingPlan.onDemand = true"
+                        :class="[
+                          editingPlan.onDemand
+                            ? 'ring-2 ring-offset-2 ring-indigo-500 bg-indigo-600 text-white'
+                            : 'bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50',
+                          'rounded-md py-3 px-3 text-sm font-semibold shadow-sm'
+                        ]"
+                      >
+                        {{ $t('admin.onDemand') }}
+                      </button>
+                    </div>
+                    <p v-if="editingPlan.onDemand" class="mt-2 text-sm text-gray-500">{{ $t('admin.onDemandDesc') }}</p>
+                  </div>
+
+                  <div v-if="!editingPlan.onDemand">
                     <label for="editSessionsPerWeek" class="block text-sm font-medium text-gray-900">{{ $t('admin.sessionsPerWeek') }}</label>
                     <div class="mt-1">
                       <select id="editSessionsPerWeek" v-model="editingPlan.sessionsPerWeek"
@@ -329,7 +396,7 @@
                   </div>
 
                   <div>
-                    <label for="editPrice" class="block text-sm font-medium text-gray-900">{{ $t('admin.monthlyPrice') }}</label>
+                    <label for="editPrice" class="block text-sm font-medium text-gray-900">{{ editingPlan.onDemand ? $t('admin.pricePerClass') : $t('admin.monthlyPrice') }}</label>
                     <div class="mt-1 relative rounded-md shadow-sm">
                       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                         <span class="text-gray-500 sm:text-sm">{{ currency }}</span>
@@ -371,7 +438,7 @@
                     <p class="mt-1 text-xs text-gray-500">{{ $t('admin.commissionDescription') }}</p>
                   </div>
 
-                  <div class="mt-4 mb-2">
+                  <div v-if="!editingPlan.onDemand" class="mt-4 mb-2">
                     <h4 class="text-sm font-medium text-gray-900 mb-2">{{ $t('admin.advancePaymentDiscounts') }}</h4>
                     <p class="text-xs text-gray-500 mb-2">{{ $t('admin.configureDiscountsDescription') }}</p>
                     
@@ -525,6 +592,7 @@ import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
+import { deleteField } from 'firebase/firestore';
 
 const { t } = useI18n();
 const { currency, formatCurrency } = useCompanyCurrency();
@@ -566,6 +634,7 @@ onMounted(async () => {
 });
 const newPlan = ref({ 
   title: '', 
+  onDemand: false,
   sessionsPerWeek: 1, 
   price: 0, 
   description: '',
@@ -605,7 +674,7 @@ function validateField(field) {
 }
 
 function openAddPlanModal() {
-  newPlan.value = { title: '', sessionsPerWeek: 1, price: 0, description: '' };
+  newPlan.value = { title: '', onDemand: false, sessionsPerWeek: 1, price: 0, description: '' };
   formErrors.value = { title: '', price: '' };
   error.value = '';
   showAddPlanModal.value = true;
@@ -619,6 +688,7 @@ function openEditPlanModal(plan) {
   // Create a copy of the plan with default values for new fields if they don't exist
   editingPlan.value = { 
     ...plan,
+    onDemand: plan.onDemand === true,
     commission: plan.commission || 40,
     discountQuarterly: plan.discountQuarterly || 0,
     discountSemiannual: plan.discountSemiannual || 0,
@@ -647,12 +717,17 @@ async function addPlan() {
     isAdding.value = true;
     error.value = '';
 
-    await authStore.addPlan({
+    const onDemand = newPlan.value.onDemand === true;
+    const planData = {
       title: newPlan.value.title.trim(),
-      sessionsPerWeek: parseInt(newPlan.value.sessionsPerWeek),
+      onDemand,
       price: parseFloat(newPlan.value.price),
       description: newPlan.value.description.trim()
-    });
+    };
+    if (!onDemand) {
+      planData.sessionsPerWeek = parseInt(newPlan.value.sessionsPerWeek);
+    }
+    await authStore.addPlan(planData);
     
     await fetchPlans();
     closeAddPlanModal();
@@ -665,12 +740,15 @@ async function addPlan() {
 
 async function updatePlan() {
   try {
-    await authStore.updatePlan(editingPlan.value.id, {
+    const onDemand = editingPlan.value.onDemand === true;
+    const planData = {
       title: editingPlan.value.title,
-      sessionsPerWeek: parseInt(editingPlan.value.sessionsPerWeek),
+      onDemand,
       price: parseFloat(editingPlan.value.price),
-      description: editingPlan.value.description
-    });
+      description: editingPlan.value.description,
+      sessionsPerWeek: onDemand ? deleteField() : parseInt(editingPlan.value.sessionsPerWeek)
+    };
+    await authStore.updatePlan(editingPlan.value.id, planData);
     await fetchPlans();
     closeEditPlanModal();
   } catch (error) {

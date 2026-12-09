@@ -719,6 +719,86 @@ export const usePaymentsStore = defineStore('payments', {
       return { studentPaymentId: studentRef.id };
     },
 
+    async markOnDemandClassPaid({ classId, studentId, studentName, professorId, price, classDate }) {
+      const authStore = useAuthStore();
+      if (!authStore.isAdmin) {
+        throw new Error('Only admins can register payments');
+      }
+      if (!authStore.companyId) {
+        throw new Error('Payment must be associated with a company');
+      }
+
+      const amount = Number(price);
+      if (!classId || !studentId || !Number.isFinite(amount) || amount <= 0) return null;
+
+      const paymentDate = classDate instanceof Date ? classDate : new Date(classDate);
+      if (Number.isNaN(paymentDate.getTime())) {
+        throw new Error('Invalid class date');
+      }
+
+      const existingSnapshot = await getDocs(query(
+        collection(db, 'studentPayments'),
+        where('scheduledClassId', '==', classId)
+      ));
+      if (!existingSnapshot.empty) {
+        return { studentPaymentId: existingSnapshot.docs[0].id, alreadyRecorded: true };
+      }
+
+      let commissionPercent = 0;
+      if (professorId) {
+        const professorSnap = await getDoc(doc(db, 'users', professorId));
+        if (professorSnap.exists()) {
+          const commission = professorSnap.data().commission;
+          commissionPercent = typeof commission === 'number' ? commission : parseFloat(commission) || 0;
+        }
+      }
+      if (!Number.isFinite(commissionPercent) || commissionPercent < 0) commissionPercent = 0;
+
+      const commissionAmount = (amount * commissionPercent) / 100;
+      const now = Timestamp.now();
+      const paymentTimestamp = Timestamp.fromDate(paymentDate);
+
+      const studentRef = await addDoc(collection(db, 'studentPayments'), {
+        finalAmount: amount,
+        amount,
+        originalAmount: amount,
+        discountAmount: 0,
+        discountPercent: 0,
+        paymentDate: paymentTimestamp,
+        studentId,
+        studentName: studentName || '',
+        professorId: professorId || null,
+        onDemand: true,
+        scheduledClassId: classId,
+        companyId: authStore.companyId,
+        commissionPercent,
+        commissionAmount,
+        period: 'month',
+        createdAt: now,
+        createdBy: authStore.userId
+      });
+
+      if (professorId && commissionAmount > 0) {
+        await addDoc(collection(db, 'professorPayments'), {
+          amount: commissionAmount,
+          originalStudentPayment: amount,
+          commissionPercent,
+          studentPaymentId: studentRef.id,
+          scheduledClassId: classId,
+          studentId,
+          studentName: studentName || '',
+          professorId,
+          paymentDate: paymentTimestamp,
+          onDemand: true,
+          companyId: authStore.companyId,
+          createdAt: now,
+          createdBy: authStore.userId
+        });
+      }
+
+      return { studentPaymentId: studentRef.id };
+    },
+
     async removeExperimentalClassPayments(classId) {
       if (!classId) return;
 

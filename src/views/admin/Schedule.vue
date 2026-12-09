@@ -360,6 +360,7 @@
                     {{ professor.name || professor.displayName }}
                   </option>
                 </select>
+                <p v-if="selectedStudentIsOnDemand" class="mt-1 text-xs text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
               </div>
 
               <!-- Date and Time -->
@@ -426,8 +427,8 @@
                 </div>
               </div>
 
-              <!-- Schedule Period (hidden for experimental) -->
-              <div v-if="!isExperimental" class="mb-4">
+              <!-- Schedule Period (hidden for experimental and on-demand) -->
+              <div v-if="!isExperimental && !selectedStudentIsOnDemand" class="mb-4">
                 <label for="schedulePeriod" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.schedulePeriod') }}</label>
                 <select 
                   id="schedulePeriod" 
@@ -818,14 +819,29 @@ const getAppointmentColor = (type, present) => {
 };
 
 // Fetch students
+const selectedStudentIsOnDemand = computed(() => {
+  const student = students.value.find(item => item.id === selectedStudent.value);
+  return student?.plan?.onDemand === true;
+});
+
 const fetchStudents = async () => {
   try {
-    const fetchedStudents = await authStore.getUsersByCompany('student');
-    students.value = fetchedStudents.filter(s => s.isActive !== false).sort((a, b) => {
-      const nameA = (a.name || a.displayName || '').toLowerCase();
-      const nameB = (b.name || b.displayName || '').toLowerCase();
-      return nameA.localeCompare(nameB);
-    });
+    const [fetchedStudents, plans] = await Promise.all([
+      authStore.getUsersByCompany('student'),
+      authStore.getPlans()
+    ]);
+    const plansById = Object.fromEntries(plans.map(plan => [plan.id, plan]));
+    students.value = fetchedStudents
+      .filter(s => s.isActive !== false)
+      .map(student => ({
+        ...student,
+        plan: plansById[student.planId] || null
+      }))
+      .sort((a, b) => {
+        const nameA = (a.name || a.displayName || '').toLowerCase();
+        const nameB = (b.name || b.displayName || '').toLowerCase();
+        return nameA.localeCompare(nameB);
+      });
   } catch (error) {
     console.error('Error fetching students:', error);
     students.value = [];
@@ -1238,11 +1254,16 @@ const scheduleClass = async () => {
     
     const [hours, minutes] = startTime.value.split(':').map(Number);
     
-    const period = isExperimental.value ? 'once' : schedulePeriod.value;
+    const period = (isExperimental.value || selectedStudentIsOnDemand.value) ? 'once' : schedulePeriod.value;
     const dates = generateScheduleDates(selectedDate.value, period);
     
     if (dates.length === 0) {
-      window.showErrorToast?.(t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
+      const [selectedYear, selectedMonth, selectedDay] = selectedDate.value.split('-').map(Number);
+      const selectedDayStart = startOfDay(createNormalizedDate(selectedYear, selectedMonth, selectedDay));
+      const message = selectedDayStart < startOfDay(new Date())
+        ? t('professor.pastDateNotAllowed')
+        : (t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
+      window.showErrorToast?.(message);
       return;
     }
     

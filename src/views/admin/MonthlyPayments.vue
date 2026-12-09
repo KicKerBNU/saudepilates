@@ -425,7 +425,8 @@ const fetchData = async () => {
         return {
           ...student,
           planTitle: plan.title || t('admin.planNotFound'),
-          planPrice: plan.price || 0,
+          planPrice: plan.onDemand ? 0 : (plan.price || 0),
+          onDemand: plan.onDemand === true,
           studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || t('admin.studentWithoutName')
         };
       }
@@ -433,6 +434,7 @@ const fetchData = async () => {
         ...student,
         planTitle: t('admin.noPlan'),
         planPrice: 0,
+        onDemand: false,
         studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || t('admin.studentWithoutName')
       };
     });
@@ -541,7 +543,7 @@ const fetchData = async () => {
 
 // Calculate expected payments for all students
 const calculateExpectedPayments = () => {
-  expectedPayments.value = allStudents.value.map(student => ({
+  expectedPayments.value = allStudents.value.filter(student => !student.onDemand).map(student => ({
     studentId: student.id,
     studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim(),
     planTitle: student.planTitle || t('admin.noPlan'),
@@ -645,6 +647,7 @@ const studentsWithoutPayments = computed(() => {
   const studentsWithPayments = new Set(allPayments.value.map(payment => payment.studentId));
 
   return allStudents.value.filter(student =>
+    !student.onDemand &&
     !studentsWithPayments.has(student.id) &&
     student.planPrice > 0
   ).map(student => ({

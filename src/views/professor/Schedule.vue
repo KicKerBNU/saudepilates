@@ -353,7 +353,7 @@
               </div>
 
               <!-- Schedule Period (hidden for experimental - always "once") -->
-              <div v-if="!isExperimental" class="mb-4">
+              <div v-if="!isExperimental && !selectedStudentIsOnDemand" class="mb-4">
                 <label for="schedulePeriod" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.schedulePeriod') }}</label>
                 <select 
                   id="schedulePeriod" 
@@ -498,6 +498,10 @@ const dropdownStyle = ref({});
 // Schedule form state
 const students = ref([]);
 const selectedStudent = ref('');
+const selectedStudentIsOnDemand = computed(() => {
+  const student = students.value.find(item => item.id === selectedStudent.value);
+  return student?.plan?.onDemand === true;
+});
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const startTime = ref('');
 const duration = ref(60);
@@ -1079,13 +1083,18 @@ const scheduleClass = async () => {
     const [hours, minutes] = startTime.value.split(':').map(Number);
     
     // For experimental classes, force "once"
-    const period = isExperimental.value ? 'once' : schedulePeriod.value;
+    const period = (isExperimental.value || selectedStudentIsOnDemand.value) ? 'once' : schedulePeriod.value;
     
     // Generate all dates based on the selected period
     const dates = generateScheduleDates(selectedDate.value, period);
     
     if (dates.length === 0) {
-      window.showErrorToast?.(t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
+      const [selectedYear, selectedMonth, selectedDay] = selectedDate.value.split('-').map(Number);
+      const selectedDayStart = startOfDay(createNormalizedDate(selectedYear, selectedMonth, selectedDay));
+      const message = selectedDayStart < startOfDay(new Date())
+        ? t('professor.pastDateNotAllowed')
+        : (t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
+      window.showErrorToast?.(message);
       return;
     }
     

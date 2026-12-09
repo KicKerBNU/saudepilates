@@ -172,7 +172,10 @@
                       }">
                         {{ plansList.find(p => p.id === student.planId)?.title || $t('admin.noPlan') }}
                       </span>
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
+                      <span v-if="isStudentOnDemand(student)" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                        {{ $t('admin.onDemand') }}
+                      </span>
+                      <span v-else class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
                         'bg-blue-100 text-blue-800': student.professorId && student.professorId !== ROTATION_VALUE,
                         'bg-amber-100 text-amber-800': student.professorId === ROTATION_VALUE,
                         'bg-gray-100 text-gray-800': !student.professorId
@@ -334,12 +337,14 @@
               >
                 <option value="" disabled>Selecione um plano</option>
                 <option v-for="plan in plansList" :key="plan.id" :value="plan.id">
-                  {{ plan.title }} - {{ plan.sessionsPerWeek }} sessões/semana - R$ {{ plan.price.toFixed(2) }}/mês
+                  {{ planOptionLabel(plan) }}
                 </option>
               </select>
             </div>
 
-            <div class="mb-4">
+            <p v-if="newStudentIsOnDemand" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+
+            <div v-else class="mb-4">
               <label for="professorId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.professor') }} *</label>
               <select
                 id="professorId"
@@ -537,12 +542,14 @@
               >
                 <option value="" disabled>Selecione um plano</option>
                 <option v-for="plan in plansList" :key="plan.id" :value="plan.id">
-                  {{ plan.title }} - {{ plan.sessionsPerWeek }} sessões/semana - R$ {{ plan.price.toFixed(2) }}/mês
+                  {{ planOptionLabel(plan) }}
                 </option>
               </select>
             </div>
 
-            <div class="mb-4">
+            <p v-if="editingStudentIsOnDemand" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+
+            <div v-else class="mb-4">
               <label for="edit-professorId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.professor') }} *</label>
               <select
                 id="edit-professorId"
@@ -609,6 +616,10 @@
             <div>
               <h3 class="text-lg font-medium text-gray-900">{{ $t('admin.paymentHistory') }}</h3>
               <p class="mt-1 text-sm text-gray-500">{{ paymentHistoryStudent?.name }}</p>
+              <p v-if="paymentHistoryOnDemand" class="mt-1 text-sm text-gray-700">
+                {{ $t('admin.attendedClasses', { count: attendedClassCount }) }}
+                · {{ $t('admin.amountPaid') }}: {{ currency }} {{ formatCurrency(paymentHistoryTotal) }}
+              </p>
             </div>
             <button @click="closePaymentHistory" class="text-gray-400 hover:text-gray-500">
               <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -783,6 +794,26 @@ const statusFilter = ref('active');
 // Data
 const studentsList = ref([]);
 const plansList = ref([]);
+
+const planById = (planId) => plansList.value.find(plan => plan.id === planId);
+
+const isStudentOnDemand = (student) => planById(student?.planId)?.onDemand === true;
+
+const newStudentIsOnDemand = computed(() => planById(newStudent.planId)?.onDemand === true);
+
+const editingStudentIsOnDemand = computed(() => planById(editingStudent.planId)?.onDemand === true);
+
+const planOptionLabel = (plan) => {
+  const price = `${currency.value} ${formatCurrency(Number(plan.price) || 0)}`;
+  if (plan.onDemand === true) {
+    return t('admin.planOptionOnDemand', { title: plan.title, price });
+  }
+  return t('admin.planOptionMonthly', {
+    title: plan.title,
+    sessions: plan.sessionsPerWeek,
+    price
+  });
+};
 const professorsList = ref([]);
 const newStudent = reactive({
   name: '',
@@ -1003,6 +1034,13 @@ const updateStudent = async () => {
     return;
   }
 
+  if (editingStudentIsOnDemand.value) {
+    editingStudent.professorId = ROTATION_VALUE;
+  } else if (!editingStudent.professorId) {
+    error.value = t('admin.selectProfessorOrRotationValidation');
+    return;
+  }
+
   isUpdating.value = true;
 
   try {
@@ -1111,6 +1149,10 @@ const registerStudent = async () => {
   
   error.value = '';
   isCreating.value = true;
+
+  if (newStudentIsOnDemand.value) {
+    newStudent.professorId = ROTATION_VALUE;
+  }
   
   // Check if we have plans and professors available (needed for non-rotation students; rotation is always an option)
   if (professorsList.value.length === 0 && newStudent.professorId !== ROTATION_VALUE) {
@@ -1141,8 +1183,7 @@ const registerStudent = async () => {
     return;
   }
 
-  // Validate professor/rotation selection
-  if (!newStudent.professorId) {
+  if (!newStudentIsOnDemand.value && !newStudent.professorId) {
     error.value = t('admin.selectProfessorOrRotationValidation');
     isCreating.value = false;
     return;
@@ -1190,7 +1231,12 @@ const registerStudent = async () => {
 const showPaymentHistoryModal = ref(false);
 const paymentHistoryStudent = ref(null);
 const paymentHistoryList = ref([]);
+const paymentHistoryOnDemand = ref(false);
+const attendedClassCount = ref(0);
 const loadingPayments = ref(false);
+const paymentHistoryTotal = computed(() => paymentHistoryList.value.reduce((total, payment) => {
+  return total + (parseFloat(payment.finalAmount || payment.amount || 0) || 0);
+}, 0));
 const deletingPaymentId = ref(null);
 
 const openPaymentHistory = async (student) => {
@@ -1212,6 +1258,15 @@ const openPaymentHistory = async (student) => {
     }));
     payments.sort((a, b) => new Date(b.paymentDate) - new Date(a.paymentDate));
     paymentHistoryList.value = payments;
+    paymentHistoryOnDemand.value = isStudentOnDemand(student);
+    attendedClassCount.value = 0;
+    if (paymentHistoryOnDemand.value) {
+      const classesSnapshot = await getDocs(query(
+        collection(db, 'scheduledClasses'),
+        where('studentId', '==', student.id)
+      ));
+      attendedClassCount.value = classesSnapshot.docs.filter(classDoc => classDoc.data().present === true).length;
+    }
   } catch (err) {
     console.error('Error fetching payment history:', err);
     paymentHistoryList.value = [];
@@ -1224,6 +1279,8 @@ const closePaymentHistory = () => {
   showPaymentHistoryModal.value = false;
   paymentHistoryStudent.value = null;
   paymentHistoryList.value = [];
+  paymentHistoryOnDemand.value = false;
+  attendedClassCount.value = 0;
 };
 
 const showDeletePaymentConfirm = ref(false);

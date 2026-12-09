@@ -58,7 +58,8 @@
                   <div>
                     <p class="text-sm font-medium text-gray-500">Plano atual</p>
                     <p class="mt-1 text-sm text-gray-900">
-                      <span v-if="selectedStudent.plan">{{ selectedStudent.plan.title }} (R$ {{ selectedStudent.plan.price.toFixed(2) }}/mês)</span>
+                      <span v-if="selectedStudent.plan && isOnDemandStudent">{{ selectedStudent.plan.title }} ({{ currency }} {{ formatCurrency(selectedStudent.plan.price) }}/{{ $t('admin.perClass') }})</span>
+                      <span v-else-if="selectedStudent.plan">{{ selectedStudent.plan.title }} ({{ currency }} {{ formatCurrency(selectedStudent.plan.price) }}/{{ $t('admin.month') }})</span>
                       <span v-else class="text-yellow-600">Sem plano definido</span>
                     </p>
                   </div>
@@ -66,15 +67,63 @@
                   <div>
                     <p class="text-sm font-medium text-gray-500">Professor</p>
                     <p class="mt-1 text-sm text-gray-900">
-                      <span v-if="professorName">{{ professorName }}</span>
+                      <span v-if="isOnDemandStudent">{{ $t('admin.professorChosenPerClass') }}</span>
+                      <span v-else-if="professorName">{{ professorName }}</span>
                       <span v-else class="text-yellow-600">Sem professor designado</span>
                     </p>
                   </div>
                 </div>
               </div>
 
+              <div v-if="isOnDemandStudent" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+                <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-4">{{ $t('admin.unpaidClasses') }}</h3>
+                <p v-if="loadingUnpaidClasses" class="text-sm text-gray-500">{{ $t('common.loading') }}</p>
+                <p v-else-if="unpaidClasses.length === 0" class="text-sm text-gray-500">{{ $t('admin.noUnpaidClasses') }}</p>
+                <ul v-else class="divide-y divide-gray-200">
+                  <li v-for="classItem in unpaidClasses" :key="classItem.id" class="py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium text-gray-900">{{ formatClassDate(classItem.date) }} <span v-if="classItem.startTime" class="text-gray-500">· {{ classItem.startTime }}</span></p>
+                      <p class="text-sm text-gray-500">{{ classItem.professorName }}</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                      <span class="text-sm font-medium text-gray-900">{{ currency }} {{ formatCurrency(classItem.price) }}</span>
+                      <button
+                        type="button"
+                        @click="markClassPaid(classItem)"
+                        :disabled="payingClassId === classItem.id || classItem.price <= 0"
+                        class="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-400 disabled:cursor-not-allowed"
+                      >
+                        {{ payingClassId === classItem.id ? $t('common.loading') : $t('admin.markAsPaid') }}
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+
+              <div v-if="isOnDemandStudent" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                  <h3 class="text-base sm:text-lg font-medium text-gray-900">{{ $t('admin.paymentHistory') }}</h3>
+                  <p class="text-sm font-medium text-gray-700">
+                    {{ $t('admin.amountPaid') }}: {{ currency }} {{ formatCurrency(paymentHistoryTotal) }}
+                  </p>
+                </div>
+                <p v-if="loadingUnpaidClasses" class="text-sm text-gray-500">{{ $t('common.loading') }}</p>
+                <p v-else-if="paymentHistory.length === 0" class="text-sm text-gray-500">{{ $t('admin.noPaymentHistory') }}</p>
+                <ul v-else class="divide-y divide-gray-200 max-h-80 overflow-y-auto">
+                  <li v-for="payment in paymentHistory" :key="payment.id" class="py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="text-sm font-medium text-gray-900">{{ formatClassDate(payment.date) }}</p>
+                      <p class="text-sm text-gray-500">{{ payment.professorName }}</p>
+                    </div>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-sm font-medium bg-green-50 text-green-700">
+                      {{ currency }} {{ formatCurrency(payment.amount) }}
+                    </span>
+                  </li>
+                </ul>
+              </div>
+
               <!-- Payment Details Section -->
-              <div v-if="selectedStudent && selectedStudent.plan" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+              <div v-else-if="selectedStudent && selectedStudent.plan" class="border border-gray-200 rounded-lg p-4 sm:p-6">
                 <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-4">Detalhes do Pagamento</h3>
                 
                 <div class="space-y-4">
@@ -153,6 +202,7 @@
                 Cancelar
               </router-link>
               <button
+                v-if="!isOnDemandStudent"
                 type="submit"
                 :disabled="loading || !canSubmit"
                 class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-indigo-400 disabled:cursor-not-allowed"
@@ -181,6 +231,7 @@ import { usePaymentsStore } from '../../stores/payments';
 import { useAuthStore } from '../../stores/auth';
 import { collection, query, where, getDocs, getDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
+import { firebaseTimestampToLocalDate } from '../../utils/dateUtils';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import PaymentNav from '@/components/admin/PaymentNav.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
@@ -204,6 +255,15 @@ const currentMonthPayments = ref([]);
 const selectedStudentId = ref('');
 const selectedStudent = ref(null);
 const professorName = ref('');
+const unpaidClasses = ref([]);
+const paymentHistory = ref([]);
+const loadingUnpaidClasses = ref(false);
+const paymentHistoryTotal = computed(() => paymentHistory.value.reduce((total, payment) => {
+  return total + (Number(payment.amount) || 0);
+}, 0));
+const payingClassId = ref(null);
+
+const isOnDemandStudent = computed(() => selectedStudent.value?.plan?.onDemand === true);
 
 // Payment data
 const paymentData = ref({
@@ -298,7 +358,7 @@ const availableStudents = computed(() => {
   );
 
   return students.value
-    .filter(s => !paidStudentIds.has(s.id))
+    .filter(s => s.plan?.onDemand === true || !paidStudentIds.has(s.id))
     .sort((a, b) => {
       const nameA = (a.name || `${a.firstName || ''} ${a.lastName || ''}`).toLowerCase();
       const nameB = (b.name || `${b.firstName || ''} ${b.lastName || ''}`).toLowerCase();
@@ -414,6 +474,8 @@ const fetchProfessors = async () => {
 const loadStudentDetails = async () => {
   if (!selectedStudentId.value) {
     selectedStudent.value = null;
+    unpaidClasses.value = [];
+    paymentHistory.value = [];
     return;
   }
   
@@ -450,6 +512,7 @@ const loadStudentDetails = async () => {
       
       // Calculate payment amount
       calculatePaymentAmount();
+      await loadUnpaidClasses(selectedStudent.value);
       return;
     }
     
@@ -498,6 +561,7 @@ const loadStudentDetails = async () => {
     
     // Calculate payment amount
     calculatePaymentAmount();
+    await loadUnpaidClasses(selectedStudent.value);
     
   } catch (error) {
     console.error('Error loading student details:', error);
@@ -533,8 +597,106 @@ const getMonthRangeText = () => {
   return text;
 };
 
+const formatClassDate = (date) => {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  }).format(date);
+};
+
+const professorLabel = (professorId) => {
+  const professor = professors.value.find(item => item.id === professorId);
+  if (!professor) return t('admin.professorNotAssigned');
+  return professor.name || `${professor.firstName || ''} ${professor.lastName || ''}`.trim() || t('admin.professorNotAssigned');
+};
+
+const loadUnpaidClasses = async (student) => {
+  unpaidClasses.value = [];
+  paymentHistory.value = [];
+  if (!student?.id || student.plan?.onDemand !== true) return;
+
+  loadingUnpaidClasses.value = true;
+  try {
+    const [classesSnapshot, paymentsSnapshot] = await Promise.all([
+      getDocs(query(collection(db, 'scheduledClasses'), where('studentId', '==', student.id))),
+      getDocs(query(
+        collection(db, 'studentPayments'),
+        where('companyId', '==', authStore.companyId),
+        where('studentId', '==', student.id)
+      ))
+    ]);
+
+    const paidClassIds = new Set(
+      paymentsSnapshot.docs
+        .map(paymentDoc => paymentDoc.data().scheduledClassId)
+        .filter(Boolean)
+    );
+    const price = Number(student.plan.price) || 0;
+
+    unpaidClasses.value = classesSnapshot.docs
+      .filter(classDoc => classDoc.data().present === true && !paidClassIds.has(classDoc.id))
+      .map(classDoc => {
+        const data = classDoc.data();
+        return {
+          id: classDoc.id,
+          date: firebaseTimestampToLocalDate(data.date),
+          startTime: data.startTime || '',
+          professorId: data.professorId || null,
+          professorName: professorLabel(data.professorId),
+          price
+        };
+      })
+      .sort((a, b) => a.date - b.date);
+
+    paymentHistory.value = paymentsSnapshot.docs
+      .map(paymentDoc => {
+        const data = paymentDoc.data();
+        const rawDate = data.paymentDate;
+        const date = typeof rawDate?.toDate === 'function' ? rawDate.toDate() : new Date(rawDate);
+        return {
+          id: paymentDoc.id,
+          date,
+          amount: Number(data.finalAmount ?? data.amount) || 0,
+          professorName: professorLabel(data.professorId)
+        };
+      })
+      .sort((a, b) => b.date - a.date);
+  } catch (error) {
+    console.error('Error loading unpaid classes:', error);
+    unpaidClasses.value = [];
+    paymentHistory.value = [];
+  } finally {
+    loadingUnpaidClasses.value = false;
+  }
+};
+
+const markClassPaid = async (classItem) => {
+  if (!selectedStudent.value || payingClassId.value) return;
+  payingClassId.value = classItem.id;
+  try {
+    const student = selectedStudent.value;
+    await paymentsStore.markOnDemandClassPaid({
+      classId: classItem.id,
+      studentId: student.id,
+      studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim(),
+      professorId: classItem.professorId,
+      price: classItem.price,
+      classDate: classItem.date
+    });
+    await loadUnpaidClasses(student);
+    showSuccess(t('admin.paymentRegisteredSuccess'));
+  } catch (error) {
+    console.error('Error marking class paid:', error);
+    window.showErrorToast?.('Erro ao registrar pagamento: ' + error.message);
+  } finally {
+    payingClassId.value = null;
+  }
+};
+
 const registerPayment = async () => {
-  if (!canSubmit.value) return;
+  if (isOnDemandStudent.value || !canSubmit.value) return;
   
   loading.value = true;
   try {
@@ -576,20 +738,19 @@ const registerPayment = async () => {
 
 // Add breadcrumb items
 const breadcrumbItems = computed(() => {
-  const path = route.path;
-  const segments = path.split('/').filter(Boolean);
-  
+  const segments = route.path.split('/').filter(Boolean);
+
   return segments.map((segment, index) => {
-    const path = '/' + segments.slice(0, index + 1).join('/');
+    let path = '/' + segments.slice(0, index + 1).join('/');
     let name = segment.charAt(0).toUpperCase() + segment.slice(1);
-    
-    // Special handling for specific segments
+
     if (segment === 'payments') {
-      name = 'Pagamentos';
+      name = t('admin.payments');
+      path = '/admin';
     } else if (segment === 'new') {
-      name = 'Novo Pagamento';
+      name = t('admin.newPayment');
     }
-    
+
     return { name, path };
   });
 });
