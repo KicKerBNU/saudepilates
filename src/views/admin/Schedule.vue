@@ -190,6 +190,9 @@
                             <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
                               {{ $t('professor.experimental') }}
                             </span>
+                            <span v-if="appointment.retroactive" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-100 text-violet-800">
+                              {{ $t('professor.retroactive') }}
+                            </span>
                           </div>
                           <div class="text-xs text-gray-600 mt-1 truncate">{{ appointment.professorName }}</div>
                           <ScheduleAppointmentMenu
@@ -248,6 +251,9 @@
                             {{ appointment.studentName }}
                             <span v-if="appointment.experimental" class="ml-1 inline-flex items-center rounded bg-amber-100 px-1 py-0.5 text-[10px] font-medium text-amber-800">
                               {{ $t('professor.experimental') }}
+                            </span>
+                            <span v-if="appointment.retroactive" class="ml-1 inline-flex items-center rounded bg-violet-100 px-1 py-0.5 text-[10px] font-medium text-violet-800">
+                              {{ $t('professor.retroactive') }}
                             </span>
                           </div>
                           <div class="truncate text-[11px] text-gray-500">{{ appointment.professorName }}</div>
@@ -374,6 +380,7 @@
                     required
                     class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-lg p-3"
                   />
+                  <p v-if="isPastScheduleDate" class="mt-1 text-xs text-violet-700">{{ $t('professor.retroactiveClassHint') }}</p>
                 </div>
                 <div>
                   <label for="startTime" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.startTime') }}</label>
@@ -428,7 +435,7 @@
               </div>
 
               <!-- Schedule Period (hidden for experimental and on-demand) -->
-              <div v-if="!isExperimental && !selectedStudentIsOnDemand" class="mb-4">
+              <div v-if="!isExperimental && !selectedStudentIsOnDemand && !isPastScheduleDate" class="mb-4">
                 <label for="schedulePeriod" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.schedulePeriod') }}</label>
                 <select 
                   id="schedulePeriod" 
@@ -824,6 +831,13 @@ const selectedStudentIsOnDemand = computed(() => {
   return student?.plan?.onDemand === true;
 });
 
+const isPastScheduleDate = computed(() => {
+  if (!selectedDate.value) return false;
+  const [year, month, day] = String(selectedDate.value).split('-').map(Number);
+  if (!year || !month || !day) return false;
+  return startOfDay(createNormalizedDate(year, month, day)) < startOfDay(new Date());
+});
+
 const fetchStudents = async () => {
   try {
     const [fetchedStudents, plans] = await Promise.all([
@@ -917,7 +931,8 @@ const fetchAppointments = async () => {
       const classItem = scheduledClassesList.find(item => item.id === appointment.id);
       return {
         ...appointment,
-        present: classItem?.present ?? null
+        present: classItem?.present ?? appointment.present ?? null,
+        retroactive: classItem?.retroactive || appointment.retroactive || false
       };
     });
     
@@ -1197,11 +1212,7 @@ const generateScheduleDates = (startDate, period) => {
   const today = startOfDay(new Date());
   
   if (period === 'once') {
-    // Single occurrence - only add if it's today or in the future
-    const normalizedBaseDate = startOfDay(baseDate);
-    if (isToday(normalizedBaseDate) || isAfter(normalizedBaseDate, today)) {
-      dates.push(baseDate);
-    }
+    dates.push(baseDate);
   } else if (period === 'weekly') {
     // Every week for the next 52 weeks (1 year) - only future dates
     for (let i = 0; i < 52; i++) {
@@ -1254,16 +1265,11 @@ const scheduleClass = async () => {
     
     const [hours, minutes] = startTime.value.split(':').map(Number);
     
-    const period = (isExperimental.value || selectedStudentIsOnDemand.value) ? 'once' : schedulePeriod.value;
+    const period = (isExperimental.value || selectedStudentIsOnDemand.value || isPastScheduleDate.value) ? 'once' : schedulePeriod.value;
     const dates = generateScheduleDates(selectedDate.value, period);
     
     if (dates.length === 0) {
-      const [selectedYear, selectedMonth, selectedDay] = selectedDate.value.split('-').map(Number);
-      const selectedDayStart = startOfDay(createNormalizedDate(selectedYear, selectedMonth, selectedDay));
-      const message = selectedDayStart < startOfDay(new Date())
-        ? t('professor.pastDateNotAllowed')
-        : (t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
-      window.showErrorToast?.(message);
+      window.showErrorToast?.(t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
       return;
     }
     
@@ -1313,14 +1319,16 @@ const scheduleClass = async () => {
         }
       }
       
+      const retroactive = startOfDay(classDate) < startOfDay(new Date());
       const classData = {
         professorId: selectedProfessor.value,
         date: dateToFirebaseTimestamp(classDate),
         startTime: startTime.value,
         duration: Number(duration.value),
-        present: null,
+        present: retroactive ? true : null,
         createdAt: Timestamp.now()
       };
+      if (retroactive) classData.retroactive = true;
       
       if (isExperimental.value) {
         classData.experimental = true;

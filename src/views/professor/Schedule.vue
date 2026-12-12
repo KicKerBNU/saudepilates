@@ -145,6 +145,9 @@
                       <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
                         {{ $t('professor.experimental') }}
                       </span>
+                      <span v-if="appointment.retroactive" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-violet-100 text-violet-800">
+                        {{ $t('professor.retroactive') }}
+                      </span>
                       <!-- Dropdown Menu -->
                       <Teleport to="body">
                         <div
@@ -299,6 +302,7 @@
                     required
                     class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-lg p-3"
                   />
+                  <p v-if="isPastScheduleDate" class="mt-1 text-xs text-violet-700">{{ $t('professor.retroactiveClassHint') }}</p>
                 </div>
                 <div>
                   <label for="startTime" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.startTime') }}</label>
@@ -353,7 +357,7 @@
               </div>
 
               <!-- Schedule Period (hidden for experimental - always "once") -->
-              <div v-if="!isExperimental && !selectedStudentIsOnDemand" class="mb-4">
+              <div v-if="!isExperimental && !selectedStudentIsOnDemand && !isPastScheduleDate" class="mb-4">
                 <label for="schedulePeriod" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('professor.schedulePeriod') }}</label>
                 <select 
                   id="schedulePeriod" 
@@ -501,6 +505,12 @@ const selectedStudent = ref('');
 const selectedStudentIsOnDemand = computed(() => {
   const student = students.value.find(item => item.id === selectedStudent.value);
   return student?.plan?.onDemand === true;
+});
+const isPastScheduleDate = computed(() => {
+  if (!selectedDate.value) return false;
+  const [year, month, day] = String(selectedDate.value).split('-').map(Number);
+  if (!year || !month || !day) return false;
+  return startOfDay(createNormalizedDate(year, month, day)) < startOfDay(new Date());
 });
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const startTime = ref('');
@@ -1016,11 +1026,7 @@ const generateScheduleDates = (startDate, period) => {
   const today = startOfDay(new Date());
   
   if (period === 'once') {
-    // Single occurrence - only add if it's today or in the future
-    const normalizedBaseDate = startOfDay(baseDate);
-    if (isToday(normalizedBaseDate) || isAfter(normalizedBaseDate, today)) {
-      dates.push(baseDate);
-    }
+    dates.push(baseDate);
   } else if (period === 'weekly') {
     // Every week for the next 52 weeks (1 year) - only future dates
     for (let i = 0; i < 52; i++) {
@@ -1083,18 +1089,13 @@ const scheduleClass = async () => {
     const [hours, minutes] = startTime.value.split(':').map(Number);
     
     // For experimental classes, force "once"
-    const period = (isExperimental.value || selectedStudentIsOnDemand.value) ? 'once' : schedulePeriod.value;
+    const period = (isExperimental.value || selectedStudentIsOnDemand.value || isPastScheduleDate.value) ? 'once' : schedulePeriod.value;
     
     // Generate all dates based on the selected period
     const dates = generateScheduleDates(selectedDate.value, period);
     
     if (dates.length === 0) {
-      const [selectedYear, selectedMonth, selectedDay] = selectedDate.value.split('-').map(Number);
-      const selectedDayStart = startOfDay(createNormalizedDate(selectedYear, selectedMonth, selectedDay));
-      const message = selectedDayStart < startOfDay(new Date())
-        ? t('professor.pastDateNotAllowed')
-        : (t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
-      window.showErrorToast?.(message);
+      window.showErrorToast?.(t('professor.noDatesGenerated') || 'No dates could be generated. Please try again.');
       return;
     }
     
@@ -1147,14 +1148,16 @@ const scheduleClass = async () => {
       }
       
       // Build the scheduled class document
+      const retroactive = startOfDay(classDate) < startOfDay(new Date());
       const classData = {
         professorId: authStore.userId,
         date: dateToFirebaseTimestamp(classDate),
         startTime: startTime.value,
         duration: Number(duration.value),
-        present: null,
+        present: retroactive ? true : null,
         createdAt: Timestamp.now()
       };
+      if (retroactive) classData.retroactive = true;
       
       if (isExperimental.value) {
         classData.experimental = true;
@@ -1275,6 +1278,7 @@ const fetchAppointments = async () => {
         uniqueAppointmentsMap.set(uniqueKey, {
           ...appointment,
           present: scheduledClass?.present,
+          retroactive: scheduledClass?.retroactive || appointment.retroactive || false,
           classId: scheduledClass?.id,
           // Use scheduled class ID if available for attendance marking
           id: scheduledClass?.id || appointment.id

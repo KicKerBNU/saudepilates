@@ -617,6 +617,8 @@
     "experimentalPrice": "Valor da aula",
     "experimentalPricePlaceholder": "0.00",
     "experimental": "Experimental",
+    "retroactive": "Retroativo",
+    "retroactiveClassHint": "Esta data já passou. A aula será marcada como realizada para o pagamento ser registrado.",
     "classScheduledSuccess": "Aula agendada com sucesso.",
     "classesScheduledSuccess": "{count} aula(s) agendada(s) para {period}.",
     "datesAddedSuccess": "Datas adicionadas com sucesso.",

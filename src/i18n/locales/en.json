@@ -616,6 +616,8 @@
     "experimentalPrice": "Class price",
     "experimentalPricePlaceholder": "0.00",
     "experimental": "Trial",
+    "retroactive": "Retroactive",
+    "retroactiveClassHint": "This date has already passed. The class will be marked as attended so its payment can be registered.",
     "classScheduledSuccess": "Class scheduled successfully.",
     "classesScheduledSuccess": "{count} class(es) scheduled for {period}.",
     "datesAddedSuccess": "Dates added successfully.",

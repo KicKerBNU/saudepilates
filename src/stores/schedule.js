@@ -88,7 +88,9 @@ export const useScheduleStore = defineStore('schedule', () => {
             source: 'scheduled',
             experimental: data.experimental || false,
             experimentalStudentName: data.experimentalStudentName || null,
-            experimentalPrice: data.experimentalPrice || null
+            experimentalPrice: data.experimentalPrice || null,
+            retroactive: data.retroactive || false,
+            present: data.present ?? null
           });
         }
       }
@@ -546,7 +548,9 @@ export const useScheduleStore = defineStore('schedule', () => {
             source: 'scheduled',
             experimental: data.experimental || false,
             experimentalStudentName: data.experimentalStudentName || null,
-            experimentalPrice: data.experimentalPrice || null
+            experimentalPrice: data.experimentalPrice || null,
+            retroactive: data.retroactive || false,
+            present: data.present ?? null
           });
         }
       }

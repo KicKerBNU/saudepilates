@@ -616,6 +616,8 @@
     "experimentalPrice": "Prix du cours",
     "experimentalPricePlaceholder": "0.00",
     "experimental": "Essai",
+    "retroactive": "Rétroactif",
+    "retroactiveClassHint": "Cette date est déjà passée. Le cours sera marqué comme effectué pour que le paiement puisse être enregistré.",
     "classScheduledSuccess": "Cours programmé avec succès.",
     "classesScheduledSuccess": "{count} cours programmé(s) pour {period}.",
     "datesAddedSuccess": "Dates ajoutées avec succès.",

@@ -618,6 +618,8 @@
     "experimentalPrice": "Precio de la clase",
     "experimentalPricePlaceholder": "0.00",
     "experimental": "Experimental",
+    "retroactive": "Retroactiva",
+    "retroactiveClassHint": "Esta fecha ya pasó. La clase quedará marcada como realizada para registrar el pago.",
     "classScheduledSuccess": "Clase programada con éxito.",
     "classesScheduledSuccess": "{count} clase(s) programada(s) para {period}.",
     "datesAddedSuccess": "Fechas agregadas con éxito.",
