@@ -59,3 +59,16 @@ export function groupAppointmentsByTimeSlot(dayAppointments) {
     normalizeTimeKey(a.time).localeCompare(normalizeTimeKey(b.time))
   );
 }
+
+export function dropdownStyleForAnchor(rect, menuHeight) {
+  const gap = 4;
+  const spaceBelow = window.innerHeight - rect.bottom - gap;
+  let top = rect.bottom + gap;
+  if (menuHeight > spaceBelow) {
+    top = Math.max(gap, rect.top - menuHeight - gap);
+  }
+  return {
+    top: `${top}px`,
+    left: `${rect.left}px`
+  };
+}

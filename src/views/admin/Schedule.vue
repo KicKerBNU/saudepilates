@@ -201,7 +201,7 @@
                             :dropdown-style="dropdownStyle"
                             @register="registerPresence"
                             @reschedule="openReschedule"
-                            @anamnesis="openAnamnesis"
+                            @evolution="openEvolution"
                             @delete="deleteAppointment"
                           />
                         </div>
@@ -263,7 +263,7 @@
                             :dropdown-style="dropdownStyle"
                             @register="registerPresence"
                             @reschedule="openReschedule"
-                            @anamnesis="openAnamnesis"
+                            @evolution="openEvolution"
                             @delete="deleteAppointment"
                           />
                         </div>
@@ -574,7 +574,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
-import { appointmentScheduleSlot, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
+import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import { ptBR, enUS } from 'date-fns/locale';
 import esLocale from 'date-fns/locale/es';
 import frLocale from 'date-fns/locale/fr';
@@ -951,12 +951,9 @@ const toggleDropdown = async (appointmentId) => {
     openDropdownId.value = appointmentId;
     await nextTick();
     const cardElement = document.querySelector(`[data-appointment-id="${appointmentId}"]`);
-    if (cardElement) {
-      const rect = cardElement.getBoundingClientRect();
-      dropdownStyle.value = {
-        top: `${rect.bottom + 4}px`,
-        left: `${rect.left}px`
-      };
+    const menu = document.querySelector('[data-dropdown-menu]');
+    if (cardElement && menu) {
+      dropdownStyle.value = dropdownStyleForAnchor(cardElement.getBoundingClientRect(), menu.offsetHeight);
     }
   }
 };
@@ -1113,16 +1110,17 @@ const submitReschedule = async ({ date, startTime: nextTime }) => {
   }
 };
 
-const openAnamnesis = (appointment) => {
+const openEvolution = (appointment) => {
   closeDropdown();
   if (!appointment?.studentId || appointment.experimental) return;
-  const { date, time } = appointmentScheduleSlot(appointment);
+  if (String(appointment.studentId).startsWith('experimental_')) return;
+  const { date } = appointmentScheduleSlot(appointment);
   router.push({
-    path: '/admin/anamnesis',
+    path: '/admin/evolution',
     query: {
       studentId: appointment.studentId,
-      ...(date ? { date } : {}),
-      ...(time ? { time } : {})
+      ...(appointment.professorId ? { professorId: appointment.professorId } : {}),
+      ...(date ? { date } : {})
     }
   });
 };

@@ -141,6 +141,12 @@ const routes = [
     meta: { requiresAuth: true, role: 'admin' }
   },
   {
+    path: '/admin/evolution',
+    name: 'AdminEvolution',
+    component: ProfessorEvolution,
+    meta: { requiresAuth: true, role: 'admin' }
+  },
+  {
     path: '/professor',
     name: 'ProfessorDashboard',
     component: ProfessorDashboard,

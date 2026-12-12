@@ -154,50 +154,26 @@
                           v-if="openDropdownId === appointment.id"
                           data-dropdown-menu
                           class="fixed w-48 rounded-lg bg-white z-[9999]"
-                          :style="{...dropdownStyle, boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05)'}"
+                          :style="{...dropdownStyle, visibility: dropdownStyle.top ? 'visible' : 'hidden', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05)'}"
                         >
                           <div class="py-1" role="menu" @click.stop>
                             <button
-                              @click.stop="registerPresence(appointment)"
+                              v-for="item in appointmentMenuItems(appointment)"
+                              :key="item.id"
+                              @click.stop="item.action()"
                               class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
                               role="menuitem"
                             >
-                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg v-if="item.id === 'register'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                               </svg>
-                              {{ $t('professor.registerAttendance') }}
-                            </button>
-                            <button
-                              @click.stop="openReschedule(appointment)"
-                              class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                              role="menuitem"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg v-else-if="item.id === 'reschedule'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                               </svg>
-                              {{ $t('professor.reschedule') }}
-                            </button>
-                            <button
-                              v-if="!appointment.experimental && appointment.studentId && !String(appointment.studentId).startsWith('experimental_')"
-                              @click.stop="openAnamnesis(appointment)"
-                              class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                              role="menuitem"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                              </svg>
-                              {{ $t('anamnesis.title') }}
-                            </button>
-                            <button
-                              v-if="!appointment.experimental"
-                              @click.stop="makeEvolution(appointment)"
-                              class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                              role="menuitem"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                               </svg>
-                              {{ $t('professor.studentEvolution') }}
+                              {{ item.label }}
                             </button>
                           </div>
                         </div>
@@ -461,7 +437,7 @@ import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, createNormalized
 import { collection, addDoc, query, where, getDocs, getDoc, doc, updateDoc, deleteDoc, setDoc, Timestamp } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
-import { appointmentScheduleSlot, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
+import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 
@@ -783,14 +759,10 @@ const toggleDropdown = async (appointmentId) => {
   } else {
     openDropdownId.value = appointmentId;
     await nextTick();
-    // Update position after opening
     const cardElement = document.querySelector(`[data-appointment-id="${appointmentId}"]`);
-    if (cardElement) {
-      const rect = cardElement.getBoundingClientRect();
-      dropdownStyle.value = {
-        top: `${rect.bottom + 4}px`,
-        left: `${rect.left}px`
-      };
+    const menu = document.querySelector('[data-dropdown-menu]');
+    if (cardElement && menu) {
+      dropdownStyle.value = dropdownStyleForAnchor(cardElement.getBoundingClientRect(), menu.offsetHeight);
     }
   }
 };
@@ -870,6 +842,21 @@ const submitReschedule = async ({ date, startTime: nextTime }) => {
 };
 
 // Register presence
+const appointmentMenuItems = (appointment) => {
+  const items = [
+    { id: 'register', label: t('professor.registerAttendance'), action: () => registerPresence(appointment) },
+    { id: 'reschedule', label: t('professor.reschedule'), action: () => openReschedule(appointment) }
+  ];
+  const studentId = appointment?.studentId;
+  const canRegisterEvolution = studentId
+    && !appointment?.experimental
+    && !String(studentId).startsWith('experimental_');
+  if (canRegisterEvolution) {
+    items.push({ id: 'evolution', label: t('professor.studentEvolution'), action: () => makeEvolution(appointment) });
+  }
+  return items.sort((a, b) => a.label.localeCompare(b.label, locale.value || 'pt', { sensitivity: 'base' }));
+};
+
 const registerPresence = (appointment) => {
   selectedAppointment.value = appointment;
   closeDropdown();
@@ -881,31 +868,18 @@ const closeAttendanceModal = () => {
   showAttendanceModal.value = false;
 };
 
-const openAnamnesis = (appointment) => {
-  closeDropdown();
-  if (!appointment?.studentId || appointment.experimental) return;
-  const { date, time } = appointmentScheduleSlot(appointment);
-  router.push({
-    path: '/professor/anamnesis',
-    query: {
-      studentId: appointment.studentId,
-      ...(date ? { date } : {}),
-      ...(time ? { time } : {})
-    }
-  });
-};
-
-// Make evolution
 const makeEvolution = (appointment) => {
   closeDropdown();
-  if (appointment?.studentId) {
-    router.push({
-      path: '/professor/evolution',
-      query: { studentId: appointment.studentId }
-    });
-  } else {
-    router.push('/professor/evolution');
-  }
+  if (!appointment?.studentId || appointment.experimental) return;
+  if (String(appointment.studentId).startsWith('experimental_')) return;
+  const { date } = appointmentScheduleSlot(appointment);
+  router.push({
+    path: '/professor/evolution',
+    query: {
+      studentId: appointment.studentId,
+      ...(date ? { date } : {})
+    }
+  });
 };
 
 // Mark attendance

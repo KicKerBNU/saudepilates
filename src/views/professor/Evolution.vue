@@ -71,6 +71,28 @@
             <div v-if="showAddForm" class="px-4 py-5 sm:p-6 border-t border-gray-200">
               <form @submit.prevent="saveEvolution">
                 <div class="grid grid-cols-1 gap-y-8 gap-x-6 sm:grid-cols-6">
+                  <div v-if="authStore.isAdmin" class="sm:col-span-6">
+                    <label for="evolution-professor" class="block text-sm font-medium text-gray-700">{{ $t('admin.selectProfessor') }}</label>
+                    <div class="mt-2 relative">
+                      <select
+                        id="evolution-professor"
+                        v-model="selectedProfessorId"
+                        required
+                        class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-2 border-gray-300 rounded-lg px-4 py-3 appearance-none"
+                      >
+                        <option value="" disabled>{{ $t('professor.selectAProfessor') }}</option>
+                        <option v-for="professor in selectableProfessors" :key="professor.id" :value="professor.id">
+                          {{ professor.name || professor.displayName }}
+                        </option>
+                      </select>
+                      <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-indigo-600">
+                        <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
                   <div class="sm:col-span-6">
                     <label for="date" class="block text-sm font-medium text-gray-700">{{ $t('common.date') }}</label>
                     <div class="mt-2">
@@ -207,6 +229,9 @@
                           <span class="ml-2 text-sm text-gray-500">
                             {{ formatDate(evolution.date) }}
                           </span>
+                          <span v-if="authStore.isAdmin && professorLabel(evolution.professorId)" class="ml-2 text-sm text-gray-500">
+                            · {{ professorLabel(evolution.professorId) }}
+                          </span>
                           <span class="ml-auto flex">
                             <span v-for="i in 5" :key="i" class="text-sm">
                               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" :class="i <= evolution.rating ? 'text-yellow-400' : 'text-gray-300'" viewBox="0 0 20 20" fill="currentColor">
@@ -265,9 +290,10 @@ const evolutionStore = useEvolutionStore();
 
 // Breadcrumb items
 const breadcrumbItems = computed(() => {
+  const admin = authStore.isAdmin;
   return [
-    { name: t('professor.dashboard'), path: '/professor' },
-    { name: t('professor.studentEvolution'), path: '/professor/evolution' }
+    { name: admin ? t('nav.adminDashboard') : t('professor.dashboard'), path: admin ? '/admin' : '/professor' },
+    { name: t('professor.studentEvolution'), path: admin ? '/admin/evolution' : '/professor/evolution' }
   ];
 });
 
@@ -275,7 +301,9 @@ const breadcrumbItems = computed(() => {
 const loading = ref(false);
 const error = ref(null);
 const students = ref([]);
+const professors = ref([]);
 const selectedStudentId = ref('');
+const selectedProfessorId = ref('');
 const showAddForm = ref(false);
 const saving = ref(false);
 const loadingEvolutions = ref(false);
@@ -293,6 +321,25 @@ const newEvolution = ref({
 // State for editing
 const editingEvolution = ref(null);
 const showEditForm = ref(false);
+
+const selectableProfessors = computed(() => {
+  return professors.value.filter(professor => professor.isActive !== false || professor.id === selectedProfessorId.value);
+});
+
+const professorLabel = (professorId) => {
+  const professor = professors.value.find(item => item.id === professorId);
+  return professor?.name || professor?.displayName || '';
+};
+
+const fetchProfessors = async () => {
+  if (!authStore.isAdmin) return;
+  const fetchedProfessors = await authStore.getUsersByCompany('professor');
+  professors.value = (fetchedProfessors || []).sort((a, b) => {
+    const nameA = (a.name || a.displayName || '').toLowerCase();
+    const nameB = (b.name || b.displayName || '').toLowerCase();
+    return nameA.localeCompare(nameB);
+  });
+};
 
 // Fetch students for the current professor
 const fetchStudents = async () => {
@@ -372,18 +419,23 @@ const editEvolution = (evolution) => {
     rating: evolution.rating,
     notes: evolution.notes
   };
+  if (authStore.isAdmin) {
+    selectedProfessorId.value = evolution.professorId || '';
+  }
 };
 
 // Save a new evolution record
 const saveEvolution = async () => {
   if (!selectedStudentId.value) return;
+  const professorId = authStore.isAdmin ? selectedProfessorId.value : authStore.userId;
+  if (!professorId) return;
   
   try {
     saving.value = true;
     const evolutionData = {
       ...newEvolution.value,
       studentId: selectedStudentId.value,
-      professorId: authStore.userId,
+      professorId,
     };
     
     if (editingEvolution.value) {
@@ -496,12 +548,28 @@ const saveButtonText = computed(() => {
 });
 
 onMounted(async () => {
-  // Check if user is professor, if not redirect
-  if (!authStore.isProfessor) {
+  if (!authStore.isProfessor && !authStore.isAdmin) {
     router.push('/login');
     return;
   }
 
   await fetchStudents();
+  if (authStore.isAdmin) {
+    await fetchProfessors();
+    const queryProfessorId = route.query.professorId;
+    if (typeof queryProfessorId === 'string' && professors.value.some(professor => professor.id === queryProfessorId)) {
+      selectedProfessorId.value = queryProfessorId;
+    }
+  }
+
+  const studentId = route.query.studentId;
+  if (typeof studentId === 'string' && students.value.some(student => student.id === studentId)) {
+    selectedStudentId.value = studentId;
+    const classDate = route.query.date;
+    if (typeof classDate === 'string' && /^\d{4}-\d{2}-\d{2}/.test(classDate)) {
+      newEvolution.value.date = classDate.slice(0, 10);
+    }
+    showAddForm.value = true;
+  }
 });
 </script>
