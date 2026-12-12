@@ -180,12 +180,13 @@
                       data-schedule-item
                       :data-appointment-id="appointment.id"
                       class="min-w-0 grow shrink-0 basis-[calc(33.333%-0.25rem)] overflow-hidden p-2 text-xs rounded-md border-l-4 shadow-sm relative cursor-pointer hover:shadow-md transition-shadow"
-                      :class="getAppointmentColor(appointment.type, appointment.present)"
+                      :class="appointmentCardClass(appointment)"
+                      :style="appointmentCardStyle(appointment)"
                       @click.stop="toggleDropdown(appointment.id)"
                     >
                       <div class="font-medium flex items-center justify-between">
                         <div class="relative flex-1 min-w-0">
-                          <div class="text-sm truncate" :title="appointment.studentName">
+                          <div class="text-sm truncate" :title="appointmentCardTitle(appointment)">
                             {{ appointment.studentName }}
                             <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
                               {{ $t('professor.experimental') }}
@@ -242,12 +243,13 @@
                         v-for="appointment in group.appointments"
                         :key="appointment.id"
                         :data-appointment-id="appointment.id"
-                        class="flex min-w-0 grow shrink-0 basis-1/3 cursor-pointer items-center justify-between gap-2 overflow-hidden border-l border-gray-100 px-2 py-1.5 text-xs first:border-l-0 hover:bg-gray-50"
-                        :class="getStackedRowClass(appointment)"
+                        class="flex min-w-0 grow shrink-0 basis-1/3 cursor-pointer items-center justify-between gap-2 overflow-hidden border-l-4 px-2 py-1.5 text-xs"
+                        :class="appointmentCardClass(appointment)"
+                        :style="appointmentCardStyle(appointment)"
                         @click.stop="toggleDropdown(appointment.id)"
                       >
                         <div class="relative min-w-0 flex-1">
-                          <div class="truncate text-sm font-medium text-gray-900">
+                          <div class="truncate text-sm font-medium" :title="appointmentCardTitle(appointment)">
                             {{ appointment.studentName }}
                             <span v-if="appointment.experimental" class="ml-1 inline-flex items-center rounded bg-amber-100 px-1 py-0.5 text-[10px] font-medium text-amber-800">
                               {{ $t('professor.experimental') }}
@@ -564,6 +566,7 @@ import {
 import { db } from '../../firebase/config';
 import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
 import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
+import { colorForPlan, planCardStyle } from '../../utils/planColors';
 import { ptBR, enUS } from 'date-fns/locale';
 import esLocale from 'date-fns/locale/es';
 import frLocale from 'date-fns/locale/fr';
@@ -585,6 +588,7 @@ const loading = ref(false);
 const currentDate = ref(new Date());
 const selectedStudentId = ref('');
 const students = ref([]);
+const companyPlans = ref([]);
 const professors = ref([]);
 const appointments = ref([]);
 const scheduledClasses = ref([]);
@@ -602,7 +606,7 @@ const dropdownStyle = ref({});
 // Schedule form state
 const selectedStudent = ref('');
 const selectedProfessor = ref('');
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const selectedDate = ref(formatDateYYYYMMDD(new Date()));
 const startTime = ref('');
 const duration = ref(60);
 const durationPresets = [30, 45, 50, 60, 90];
@@ -630,11 +634,27 @@ const setViewMode = (mode) => {
   localStorage.setItem(SCHEDULE_VIEW_MODE_KEY, mode);
 };
 
-const getStackedRowClass = (appointment) => {
-  if (appointment.present === true) return 'bg-green-50/60';
-  if (appointment.present === false) return 'bg-red-50/60';
-  if (appointment.experimental) return 'bg-amber-50/50';
-  return '';
+const planForAppointment = (appointment) => {
+  if (!appointment?.studentId || appointment.experimental) return null;
+  return students.value.find(student => student.id === appointment.studentId)?.plan || null;
+};
+
+const appointmentCardTitle = (appointment) => {
+  const plan = planForAppointment(appointment);
+  if (!plan?.title) return appointment.studentName;
+  return `${appointment.studentName} · ${plan.title}`;
+};
+
+const appointmentCardClass = (appointment) => {
+  if (appointment.experimental) return 'border-amber-500 bg-amber-50 text-amber-900';
+  if (!planForAppointment(appointment)) return 'border-gray-300 bg-gray-50 text-gray-800';
+  return 'text-gray-900';
+};
+
+const appointmentCardStyle = (appointment) => {
+  const plan = planForAppointment(appointment);
+  if (!plan) return undefined;
+  return planCardStyle(colorForPlan(plan, companyPlans.value));
 };
 
 // Week days calculation
@@ -690,7 +710,7 @@ const weekDays = computed(() => {
     });
     
     days.push({
-      date: date.toISOString(),
+      date: formatDateYYYYMMDD(date),
       dayNumber: date.getDate(),
       dayName: shortDayNamesList[i],
       fullDayName: dayNamesList[i],
@@ -715,11 +735,16 @@ const dateFnsLocale = computed(() => {
 });
 
 // Formatted date range for the week
+const dateFromScheduleKey = (value) => {
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  return createNormalizedDate(year, month, day);
+};
+
 const formattedWeekRange = computed(() => {
   if (weekDays.value.length === 0) return '';
   
-  const firstDay = parseISO(weekDays.value[0].date);
-  const lastDay = parseISO(weekDays.value[6].date);
+  const firstDay = dateFromScheduleKey(weekDays.value[0].date);
+  const lastDay = dateFromScheduleKey(weekDays.value[6].date);
   
   // If same month
   if (firstDay.getMonth() === lastDay.getMonth()) {
@@ -795,26 +820,6 @@ const formatTimeRange = (timeString, durationMinutes) => {
   }
 };
 
-// Get color class based on appointment type and attendance
-const getAppointmentColor = (type, present) => {
-  if (present === true) {
-    return 'border-green-500 bg-green-50 text-green-800';
-  } else if (present === false) {
-    return 'border-red-500 bg-red-50 text-red-800';
-  }
-  
-  const colors = {
-    individual: 'border-green-500 bg-green-50 text-green-800',
-    group: 'border-blue-500 bg-blue-50 text-blue-800',
-    assessment: 'border-purple-500 bg-purple-50 text-purple-800',
-    scheduled: 'border-yellow-500 bg-yellow-50 text-yellow-800',
-    experimental: 'border-amber-500 bg-amber-50 text-amber-800',
-    default: 'border-gray-300 bg-gray-50 text-gray-800'
-  };
-  
-  return colors[type] || colors.default;
-};
-
 // Fetch students
 const selectedStudentIsOnDemand = computed(() => {
   const student = students.value.find(item => item.id === selectedStudent.value);
@@ -834,6 +839,7 @@ const fetchStudents = async () => {
       authStore.getUsersByCompany('student'),
       authStore.getPlans()
     ]);
+    companyPlans.value = plans;
     const plansById = Object.fromEntries(plans.map(plan => [plan.id, plan]));
     students.value = fetchedStudents
       .filter(s => s.isActive !== false)
@@ -1169,8 +1175,7 @@ const handleEmptySpaceClick = (dateString, event) => {
   if (!isAppointmentClick) {
     selectedDateForSchedule.value = dateString;
     // Parse the date string and set it as the selected date
-    const clickedDate = parseISO(dateString);
-    selectedDate.value = format(clickedDate, 'yyyy-MM-dd');
+    selectedDate.value = String(dateString).slice(0, 10);
     showScheduleModal.value = true;
   }
 };
@@ -1180,7 +1185,7 @@ const closeScheduleModal = () => {
   showScheduleModal.value = false;
   selectedStudent.value = '';
   selectedProfessor.value = '';
-  selectedDate.value = new Date().toISOString().split('T')[0];
+  selectedDate.value = formatDateYYYYMMDD(new Date());
   startTime.value = '';
   duration.value = 60;
   schedulePeriod.value = 'once';
@@ -1360,7 +1365,7 @@ const scheduleClass = async () => {
         window.showWarningToast?.(skippedMessage);
       }
     } else {
-      const message = t('professor.allClassesAlreadyExist') || 'All classes already exist.';
+      const message = t('professor.classAlreadyAtTime');
       window.showWarningToast?.(message);
     }
     

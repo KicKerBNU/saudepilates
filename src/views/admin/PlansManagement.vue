@@ -40,6 +40,18 @@
       <div class="bg-white shadow overflow-hidden sm:rounded-lg">
         <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <h3 class="text-base sm:text-lg font-medium text-gray-900">{{ $t('admin.planList') }}</h3>
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div class="relative w-full sm:w-52">
+              <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
+              </svg>
+              <input
+                v-model="planSearch"
+                type="search"
+                :placeholder="$t('admin.searchPlans')"
+                class="w-full rounded-md border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-gray-300 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-300"
+              />
+            </div>
           <button 
             @click="openAddPlanModal"
             class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
@@ -49,14 +61,15 @@
             </svg>
             {{ $t('admin.addPlan') }}
           </button>
+          </div>
         </div>
         <ul role="list" class="divide-y divide-gray-200">
-          <li v-for="plan in plansList" :key="plan.id" class="px-4 py-4 sm:px-6 hover:bg-gray-50">
+          <li v-for="plan in filteredPlans" :key="plan.id" class="px-4 py-4 sm:px-6 hover:bg-gray-50">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div class="min-w-0 flex-1">
                 <div class="flex items-start">
-                  <div class="flex-shrink-0 h-10 w-10 sm:h-12 sm:w-12 bg-indigo-100 rounded-lg flex items-center justify-center">
-                    <svg class="h-6 w-6 sm:h-8 sm:w-8 text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <div class="flex-shrink-0 h-10 w-10 sm:h-12 sm:w-12 rounded-lg flex items-center justify-center" :style="{ backgroundColor: colorForPlan(plan, plansList) }">
+                    <svg class="h-6 w-6 sm:h-8 sm:w-8 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
                   </div>
@@ -117,6 +130,9 @@
           </li>
           <li v-if="plansList.length === 0" class="px-4 py-6 sm:px-6 text-center text-gray-500">
             {{ $t('admin.noPlansYet') }}
+          </li>
+          <li v-else-if="filteredPlans.length === 0" class="px-4 py-6 sm:px-6 text-center text-gray-500">
+            {{ $t('admin.noPlansMatchSearch') }}
           </li>
         </ul>
       </div>
@@ -182,6 +198,8 @@
                       />
                     </div>
                   </div>
+
+                  <PlanColorPicker v-model="newPlan.color" input-id="planColor" :taken-colors="takenPlanColors()" />
 
                   <div>
                     <label class="block text-sm font-medium text-gray-900">{{ $t('admin.billingType') }} *</label>
@@ -259,7 +277,7 @@
                         class="block w-full rounded-md pl-10 pr-3 py-3 border sm:text-sm"
                         placeholder="0.00" 
                         step="0.01" 
-                        min="0" 
+                        min="0.01" 
                         required 
                         @input="validateField('price')"
                       />
@@ -298,7 +316,7 @@
                     </button>
                     <button 
                       type="submit"
-                      :disabled="isAdding || hasFormErrors"
+                      :disabled="isAdding || hasFormErrors || !planPriceIsValid(newPlan.price)"
                       class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <svg 
@@ -351,6 +369,8 @@
                     </div>
                   </div>
 
+                  <PlanColorPicker v-model="editingPlan.color" input-id="editPlanColor" :taken-colors="takenPlanColors(editingPlan.id)" />
+
                   <div>
                     <label class="block text-sm font-medium text-gray-900">{{ $t('admin.billingType') }}</label>
                     <div class="mt-1 grid grid-cols-2 gap-3">
@@ -396,14 +416,19 @@
                   </div>
 
                   <div>
-                    <label for="editPrice" class="block text-sm font-medium text-gray-900">{{ editingPlan.onDemand ? $t('admin.pricePerClass') : $t('admin.monthlyPrice') }}</label>
+                    <label for="editPrice" class="block text-sm font-medium text-gray-900">
+                      {{ editingPlan.onDemand ? $t('admin.pricePerClass') : $t('admin.monthlyPrice') }}
+                      <span v-if="editPriceError" class="text-red-500 text-xs ml-1">({{ editPriceError }})</span>
+                    </label>
                     <div class="mt-1 relative rounded-md shadow-sm">
                       <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                         <span class="text-gray-500 sm:text-sm">{{ currency }}</span>
                       </div>
                       <input type="number" id="editPrice" v-model="editingPlan.price"
-                        class="block w-full rounded-md border border-gray-300 pl-10 pr-3 py-3 focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
-                        placeholder="0.00" step="0.01" min="0" required />
+                        class="block w-full rounded-md border pl-10 pr-3 py-3 sm:text-sm"
+                        :class="editPriceError ? 'border-red-300 focus:border-red-500 focus:ring-red-500' : 'border-gray-300 focus:border-indigo-500 focus:ring-indigo-500'"
+                        placeholder="0.00" step="0.01" min="0.01" required
+                        @input="editPriceError = planPriceIsValid(editingPlan.price) ? '' : t('admin.priceMustBeGreaterThanZero')" />
                     </div>
                   </div>
 
@@ -591,10 +616,12 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import PlanColorPicker from '@/components/admin/PlanColorPicker.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
+import { colorForPlan, nextDefaultPlanColor } from '@/utils/planColors';
 import { deleteField } from 'firebase/firestore';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { currency, formatCurrency } = useCompanyCurrency();
 
 const router = useRouter();
@@ -620,10 +647,21 @@ const breadcrumbItems = computed(() => {
 });
 
 const plansList = ref([]);
+const planSearch = ref('');
+
+const filteredPlans = computed(() => {
+  const query = planSearch.value.trim().toLocaleLowerCase(locale.value || 'pt');
+  if (!query) return plansList.value;
+  return plansList.value.filter((plan) => {
+    const title = String(plan.title || '').toLocaleLowerCase(locale.value || 'pt');
+    const description = String(plan.description || '').toLocaleLowerCase(locale.value || 'pt');
+    return title.includes(query) || description.includes(query);
+  });
+});
 
 async function fetchPlans() {
   try {
-    plansList.value = await authStore.getPlans();
+    plansList.value = sortPlansByTitle(await authStore.getPlans());
   } catch (error) {
     error.value = t('admin.errorLoadingPlans') + ': ' + error.message;
   }
@@ -658,9 +696,22 @@ const formErrors = ref({
   price: ''
 });
 
+const editPriceError = ref('');
+
 const hasFormErrors = computed(() => {
   return Object.values(formErrors.value).some(error => error !== '');
 });
+
+function sortPlansByTitle(plans) {
+  return [...plans].sort((a, b) =>
+    String(a.title || '').localeCompare(String(b.title || ''), locale.value || 'pt', { sensitivity: 'base' })
+  );
+}
+
+function planPriceIsValid(price) {
+  const value = Number(price);
+  return Number.isFinite(value) && value > 0;
+}
 
 function validateField(field) {
   switch (field) {
@@ -674,7 +725,7 @@ function validateField(field) {
 }
 
 function openAddPlanModal() {
-  newPlan.value = { title: '', onDemand: false, sessionsPerWeek: 1, price: 0, description: '' };
+  newPlan.value = { title: '', onDemand: false, sessionsPerWeek: 1, price: 0, description: '', color: nextDefaultPlanColor(plansList.value) };
   formErrors.value = { title: '', price: '' };
   error.value = '';
   showAddPlanModal.value = true;
@@ -692,8 +743,10 @@ function openEditPlanModal(plan) {
     commission: plan.commission || 40,
     discountQuarterly: plan.discountQuarterly || 0,
     discountSemiannual: plan.discountSemiannual || 0,
-    discountAnnual: plan.discountAnnual || 0
+    discountAnnual: plan.discountAnnual || 0,
+    color: colorForPlan(plan, plansList.value)
   };
+  editPriceError.value = '';
   showEditPlanModal.value = true;
 }
 
@@ -710,8 +763,27 @@ function cancelDelete() {
   showDeleteConfirmModal.value = false;
 }
 
+function takenPlanColors(exceptPlanId = null) {
+  return plansList.value
+    .filter(plan => plan.id !== exceptPlanId)
+    .map(plan => colorForPlan(plan, plansList.value));
+}
+
+function rejectDuplicatePlanColor(color, exceptPlanId = null) {
+  const value = String(color || '').trim().toLowerCase();
+  const taken = takenPlanColors(exceptPlanId).includes(value);
+  if (taken) window.showErrorToast?.(t('admin.planColorAlreadyUsed'));
+  return taken;
+}
+
 async function addPlan() {
+  validateField('title');
+  validateField('price');
+  if (!planPriceIsValid(newPlan.value.price)) {
+    formErrors.value.price = t('admin.priceMustBeGreaterThanZero');
+  }
   if (hasFormErrors.value) return;
+  if (rejectDuplicatePlanColor(colorForPlan(newPlan.value))) return;
 
   try {
     isAdding.value = true;
@@ -722,7 +794,8 @@ async function addPlan() {
       title: newPlan.value.title.trim(),
       onDemand,
       price: parseFloat(newPlan.value.price),
-      description: newPlan.value.description.trim()
+      description: newPlan.value.description.trim(),
+      color: colorForPlan(newPlan.value)
     };
     if (!onDemand) {
       planData.sessionsPerWeek = parseInt(newPlan.value.sessionsPerWeek);
@@ -739,6 +812,11 @@ async function addPlan() {
 }
 
 async function updatePlan() {
+  if (!planPriceIsValid(editingPlan.value.price)) {
+    editPriceError.value = t('admin.priceMustBeGreaterThanZero');
+    return;
+  }
+  if (rejectDuplicatePlanColor(colorForPlan(editingPlan.value), editingPlan.value.id)) return;
   try {
     const onDemand = editingPlan.value.onDemand === true;
     const planData = {
@@ -746,6 +824,7 @@ async function updatePlan() {
       onDemand,
       price: parseFloat(editingPlan.value.price),
       description: editingPlan.value.description,
+      color: colorForPlan(editingPlan.value),
       sessionsPerWeek: onDemand ? deleteField() : parseInt(editingPlan.value.sessionsPerWeek)
     };
     await authStore.updatePlan(editingPlan.value.id, planData);

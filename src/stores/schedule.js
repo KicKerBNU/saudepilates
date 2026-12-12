@@ -15,7 +15,7 @@ import {
   orderBy, 
   Timestamp 
 } from 'firebase/firestore';
-import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, formatDateYYYYMMDD, isSameDay, createNormalizedDate } from '../utils/dateUtils';
+import { dateToFirebaseTimestamp, firebaseTimestampToLocalDate, formatDateYYYYMMDD, isSameDay, isWithinDayRange, createNormalizedDate } from '../utils/dateUtils';
 import { useAuthStore } from './auth';
 import { usePaymentsStore } from './payments';
 
@@ -59,10 +59,7 @@ export const useScheduleStore = defineStore('schedule', () => {
         
         const localAppointmentDate = firebaseTimestampToLocalDate(data.date);
         
-        if (
-          localAppointmentDate >= new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()) &&
-          localAppointmentDate <= new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
-        ) {
+        if (isWithinDayRange(localAppointmentDate, startDate, endDate)) {
           let studentName;
           if (data.experimental) {
             studentName = data.experimentalStudentName || 'Experimental';
@@ -174,10 +171,7 @@ export const useScheduleStore = defineStore('schedule', () => {
         const localAppointmentDate = firebaseTimestampToLocalDate(data.date);
         
         // Filter dates in memory - compare only the date part
-        if (
-          localAppointmentDate >= new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()) && 
-          localAppointmentDate <= new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
-        ) {
+        if (isWithinDayRange(localAppointmentDate, startDate, endDate)) {
           // Fetch professor name
           let professorName = data.professorName || '';
           if (data.professorId && !professorName) {
@@ -517,10 +511,7 @@ export const useScheduleStore = defineStore('schedule', () => {
         const localAppointmentDate = firebaseTimestampToLocalDate(data.date);
         
         // Filter dates in memory - compare only the date part
-        if (
-          localAppointmentDate >= new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate()) &&
-          localAppointmentDate <= new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate())
-        ) {
+        if (isWithinDayRange(localAppointmentDate, startDate, endDate)) {
           let studentName;
           if (data.experimental) {
             studentName = data.experimentalStudentName || 'Experimental';

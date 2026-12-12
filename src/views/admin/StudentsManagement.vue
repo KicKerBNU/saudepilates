@@ -751,7 +751,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const { currency, formatCurrency, currencyLocale } = useCompanyCurrency();
 const { showSuccess } = useToast();
 
@@ -918,7 +918,10 @@ const fetchStudents = async () => {
 
 const fetchPlans = async () => {
   try {
-    plansList.value = await authStore.getPlans();
+    const plans = await authStore.getPlans();
+    plansList.value = [...plans].sort((a, b) =>
+      String(a.title || '').localeCompare(String(b.title || ''), locale.value || 'pt', { sensitivity: 'base' })
+    );
 
   } catch (err) {
     error.value = 'Erro ao carregar planos: ' + err.message;

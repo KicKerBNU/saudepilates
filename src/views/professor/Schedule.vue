@@ -134,12 +134,13 @@
                   :key="appointment.id"
                   :data-appointment-id="appointment.id"
                   class="min-w-0 grow shrink-0 basis-[calc(33.333%-0.25rem)] overflow-hidden p-2 text-xs rounded-md border-l-4 shadow-sm relative cursor-pointer hover:shadow-md transition-shadow"
-                  :class="getAppointmentColor(appointment.type, appointment.present)"
+                  :class="appointmentCardClass(appointment)"
+                  :style="appointmentCardStyle(appointment)"
                   @click.stop="toggleDropdown(appointment.id)"
                 >
                   <div class="font-medium flex items-center justify-between">
                     <div class="relative min-w-0 flex-1">
-                      <span class="text-left block truncate" :title="appointment.studentName">
+                      <span class="text-left block truncate" :title="appointmentCardTitle(appointment)">
                         {{ appointment.studentName }}
                       </span>
                       <span v-if="appointment.experimental" class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-amber-100 text-amber-800">
@@ -427,6 +428,7 @@ import { collection, addDoc, query, where, getDocs, getDoc, doc, updateDoc, dele
 import { db } from '../../firebase/config';
 import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
 import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
+import { colorForPlan, planCardStyle } from '../../utils/planColors';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 
@@ -466,6 +468,7 @@ const dropdownStyle = ref({});
 
 // Schedule form state
 const students = ref([]);
+const companyPlans = ref([]);
 const selectedStudent = ref('');
 const selectedStudentIsOnDemand = computed(() => {
   const student = students.value.find(item => item.id === selectedStudent.value);
@@ -477,7 +480,7 @@ const isPastScheduleDate = computed(() => {
   if (!year || !month || !day) return false;
   return startOfDay(createNormalizedDate(year, month, day)) < startOfDay(new Date());
 });
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+const selectedDate = ref(formatDateYYYYMMDD(new Date()));
 const startTime = ref('');
 const duration = ref(60);
 const durationPresets = [30, 45, 50, 60, 90];
@@ -556,7 +559,7 @@ const weekDays = computed(() => {
     });
     
     days.push({
-      date: date.toISOString(),
+      date: formatDateYYYYMMDD(date),
       dayNumber: date.getDate(),
       dayName: shortDayNames[i],
       fullDayName: dayNames[i],
@@ -581,11 +584,16 @@ const dateFnsLocale = computed(() => {
 });
 
 // Formatted date range for the week
+const dateFromScheduleKey = (value) => {
+  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
+  return createNormalizedDate(year, month, day);
+};
+
 const formattedWeekRange = computed(() => {
   if (weekDays.value.length === 0) return '';
   
-  const firstDay = parseISO(weekDays.value[0].date);
-  const lastDay = parseISO(weekDays.value[6].date);
+  const firstDay = dateFromScheduleKey(weekDays.value[0].date);
+  const lastDay = dateFromScheduleKey(weekDays.value[6].date);
   
   // If same month
   if (firstDay.getMonth() === lastDay.getMonth()) {
@@ -722,24 +730,27 @@ const formatDate = (dateStr) => {
   return format(date, formatString, { locale: dateFnsLocale.value });
 };
 
-// Get color class based on appointment type and attendance
-const getAppointmentColor = (type, present) => {
-  if (present === true) {
-    return 'border-green-500 bg-green-50 text-green-800';
-  } else if (present === false) {
-    return 'border-red-500 bg-red-50 text-red-800';
-  }
-  
-  const colors = {
-    individual: 'border-green-500 bg-green-50 text-green-800',
-    group: 'border-blue-500 bg-blue-50 text-blue-800',
-    assessment: 'border-purple-500 bg-purple-50 text-purple-800',
-    scheduled: 'border-yellow-500 bg-yellow-50 text-yellow-800',
-    experimental: 'border-amber-500 bg-amber-50 text-amber-800',
-    default: 'border-gray-300 bg-gray-50 text-gray-800'
-  };
-  
-  return colors[type] || colors.default;
+const planForAppointment = (appointment) => {
+  if (!appointment?.studentId || appointment.experimental) return null;
+  return students.value.find(student => student.id === appointment.studentId)?.plan || null;
+};
+
+const appointmentCardTitle = (appointment) => {
+  const plan = planForAppointment(appointment);
+  if (!plan?.title) return appointment.studentName;
+  return `${appointment.studentName} · ${plan.title}`;
+};
+
+const appointmentCardClass = (appointment) => {
+  if (appointment.experimental) return 'border-amber-500 bg-amber-50 text-amber-900';
+  if (!planForAppointment(appointment)) return 'border-gray-300 bg-gray-50 text-gray-800';
+  return 'text-gray-900';
+};
+
+const appointmentCardStyle = (appointment) => {
+  const plan = planForAppointment(appointment);
+  if (!plan) return undefined;
+  return planCardStyle(colorForPlan(plan, companyPlans.value));
 };
 
 // Toggle dropdown
@@ -777,7 +788,7 @@ const handleEmptySpaceClick = (dateString, event) => {
   const isAppointmentClick = event.target.closest('.border-l-4');
   if (!isAppointmentClick) {
     selectedDateForSchedule.value = dateString;
-    selectedDate.value = dateString.split('T')[0];
+    selectedDate.value = String(dateString).slice(0, 10);
     showScheduleModal.value = true;
   }
 };
@@ -786,7 +797,7 @@ const handleEmptySpaceClick = (dateString, event) => {
 const closeScheduleModal = () => {
   showScheduleModal.value = false;
   selectedStudent.value = '';
-  selectedDate.value = new Date().toISOString().split('T')[0];
+  selectedDate.value = formatDateYYYYMMDD(new Date());
   startTime.value = '';
   duration.value = 60;
   schedulePeriod.value = 'once';
@@ -1166,7 +1177,7 @@ const scheduleClass = async () => {
         window.showWarningToast?.(skippedMessage);
       }
     } else {
-      const message = t('professor.allClassesAlreadyExist') || 'All classes already exist.';
+      const message = t('professor.classAlreadyAtTime');
       window.showWarningToast?.(message);
     }
     
@@ -1266,7 +1277,11 @@ const fetchAppointments = async () => {
 // Fetch students
 const fetchStudents = async () => {
   try {
-    const fetchedStudents = await studentsStore.fetchStudents();
+    const [fetchedStudents, plans] = await Promise.all([
+      studentsStore.fetchStudents(),
+      authStore.getPlans()
+    ]);
+    companyPlans.value = plans || [];
     // Sort students alphabetically by name
     students.value = fetchedStudents.sort((a, b) => {
       const nameA = (a.name || a.displayName || '').toLowerCase();

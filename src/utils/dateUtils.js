@@ -4,7 +4,7 @@
  */
 
 import { Timestamp } from 'firebase/firestore';
-import { parse, parseISO, format, setHours, startOfDay, isEqual, isSameDay as fnIsSameDay } from 'date-fns';
+import { parse, parseISO, format, setHours, startOfDay, isEqual, isSameDay as fnIsSameDay, isAfter, isBefore } from 'date-fns';
 
 /**
  * Convert a date string or Date object to a Firebase Timestamp
@@ -73,6 +73,13 @@ export function formatDateYYYYMMDD(date) {
  */
 export function isSameDay(date1, date2) {
   return fnIsSameDay(date1, date2);
+}
+
+export function isWithinDayRange(date, startDate, endDate) {
+  const day = startOfDay(date);
+  const start = startOfDay(startDate);
+  const end = startOfDay(endDate);
+  return (isEqual(day, start) || isAfter(day, start)) && (isEqual(day, end) || isBefore(day, end));
 }
 
 /**
