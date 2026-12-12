@@ -299,35 +299,24 @@
                   <input 
                     type="number" 
                     id="duration"
-                    v-model="duration"
-                    min="15"
-                    step="15"
+                    v-model.number="duration"
+                    min="1"
+                    step="1"
                     required
                     class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-lg p-3"
                   />
                   <span class="ml-2 text-sm text-gray-500">{{ $t('professor.minutes') }}</span>
                 </div>
-                <div class="mt-2 flex space-x-2">
+                <div class="mt-2 flex flex-wrap gap-2">
                   <button 
+                    v-for="minutes in durationPresets"
+                    :key="minutes"
                     type="button"
-                    @click="duration = 30"
-                    class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
+                    @click="duration = minutes"
+                    class="inline-flex items-center px-2.5 py-1.5 border text-xs font-medium rounded"
+                    :class="Number(duration) === minutes ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'"
                   >
-                    30 min
-                  </button>
-                  <button 
-                    type="button"
-                    @click="duration = 45"
-                    class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
-                  >
-                    45 min
-                  </button>
-                  <button 
-                    type="button"
-                    @click="duration = 60"
-                    class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50"
-                  >
-                    60 min
+                    {{ minutes }} min
                   </button>
                 </div>
               </div>
@@ -491,6 +480,7 @@ const isPastScheduleDate = computed(() => {
 const selectedDate = ref(new Date().toISOString().split('T')[0]);
 const startTime = ref('');
 const duration = ref(60);
+const durationPresets = [30, 45, 50, 60, 90];
 const schedulePeriod = ref('once'); // 'once', 'weekly', 'monthly', 'yearly'
 const isSubmitting = ref(false);
 const isCopying = ref(false);

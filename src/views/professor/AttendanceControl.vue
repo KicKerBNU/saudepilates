@@ -129,36 +129,24 @@
                         <div class="flex items-center">
                           <input 
                             type="number" 
-                            v-model="duration"
-                            min="15"
-                            step="15"
+                            v-model.number="duration"
+                            min="1"
+                            step="1"
                             class="shadow-sm focus:ring-indigo-500 focus:border-indigo-500 block w-full sm:text-sm border-gray-300 rounded-lg p-3 bg-white"
                           />
                           <span class="ml-2 text-sm text-gray-500">{{ $t('professor.minutes') }}</span>
                         </div>
                         
-                        <!-- Quick Duration Buttons -->
-                        <div class="mt-2 flex space-x-2">
+                        <div class="mt-2 flex flex-wrap gap-2">
                           <button 
+                            v-for="minutes in durationPresets"
+                            :key="minutes"
                             type="button"
-                            @click="duration = 30"
-                            class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            @click="duration = minutes"
+                            class="inline-flex items-center px-2.5 py-1.5 border text-xs font-medium rounded focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                            :class="Number(duration) === minutes ? 'border-indigo-500 bg-indigo-50 text-indigo-700' : 'border-gray-300 text-gray-700 bg-white hover:bg-gray-50'"
                           >
-                            30 min
-                          </button>
-                          <button 
-                            type="button"
-                            @click="duration = 45"
-                            class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                          >
-                            45 min
-                          </button>
-                          <button 
-                            type="button"
-                            @click="duration = 60"
-                            class="inline-flex items-center px-2.5 py-1.5 border border-gray-300 text-xs font-medium rounded text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                          >
-                            60 min
+                            {{ minutes }} min
                           </button>
                         </div>
                       </div>
@@ -388,6 +376,7 @@ const selectedStudent = ref('');
 const selectedDate = ref(new Date().toISOString().split('T')[0]); // Today's date in YYYY-MM-DD format
 const startTime = ref('');
 const duration = ref(60);
+const durationPresets = [30, 45, 50, 60, 90];
 const attendanceDate = ref(new Date().toISOString().split('T')[0]); // Today's date for attendance tab
 
 // Form validation
