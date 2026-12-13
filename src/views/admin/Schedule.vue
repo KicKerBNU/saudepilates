@@ -513,6 +513,15 @@
         </div>
       </div>
     </main>
+
+    <ConfirmModal
+      :open="Boolean(appointmentToDelete)"
+      :title="t('common.delete')"
+      :message="t('professor.confirmDeleteClass')"
+      :loading="deletingAppointment"
+      @cancel="appointmentToDelete = null"
+      @confirm="confirmDeleteAppointment"
+    />
   </div>
 </template>
 
@@ -527,6 +536,7 @@ import { useStudentsStore } from '../../stores/students';
 import { useAttendanceStore } from '../../stores/attendance';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import ScheduleAppointmentMenu from '@/components/admin/ScheduleAppointmentMenu.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 import { 
   startOfWeek, 
@@ -1126,28 +1136,32 @@ const openEvolution = (appointment) => {
   });
 };
 
-// Delete appointment
-const deleteAppointment = async (appointment) => {
+const appointmentToDelete = ref(null);
+const deletingAppointment = ref(false);
+
+const deleteAppointment = (appointment) => {
   closeDropdown();
-  
-  if (!confirm(t('professor.confirmDeleteClass') || 'Are you sure you want to delete this class?')) {
-    return;
-  }
-  
+  appointmentToDelete.value = appointment;
+};
+
+const confirmDeleteAppointment = async () => {
+  const appointment = appointmentToDelete.value;
+  if (!appointment || deletingAppointment.value) return;
+
   try {
-    loading.value = true;
+    deletingAppointment.value = true;
     const classId = appointment.classId || appointment.id;
     await paymentsStore.removeExperimentalClassPayments(classId);
     await deleteDoc(doc(db, 'scheduledClasses', classId));
-    
+
     appointments.value = appointments.value.filter(a => a.id !== appointment.id);
-    
+    appointmentToDelete.value = null;
     window.showSuccessToast?.(t('professor.classDeleted') || 'Class deleted successfully');
   } catch (error) {
     console.error('Error deleting appointment:', error);
     window.showErrorToast?.(t('professor.errorDeletingClass') || 'Error deleting class');
   } finally {
-    loading.value = false;
+    deletingAppointment.value = false;
   }
 };
 

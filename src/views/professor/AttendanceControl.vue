@@ -319,6 +319,15 @@
         </div>
       </div>
     </main>
+
+    <ConfirmModal
+      :open="Boolean(classToDelete)"
+      :title="$t('common.delete')"
+      :message="$t('professor.confirmDeleteClass')"
+      :loading="deletingClass"
+      @cancel="classToDelete = null"
+      @confirm="confirmDeleteClass"
+    />
   </div>
 </template>
 
@@ -326,6 +335,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useAuthStore } from '../../stores/auth';
 
 const { t } = useI18n();
@@ -607,25 +617,27 @@ const markAttendance = async (classId, present) => {
   }
 };
 
-const deleteClass = async (classId) => {
-  if (!confirm('Tem certeza que deseja excluir esta aula?')) {
-    return;
-  }
-  
+const classToDelete = ref(null);
+const deletingClass = ref(false);
+
+const deleteClass = (classId) => {
+  classToDelete.value = classId;
+};
+
+const confirmDeleteClass = async () => {
+  const classId = classToDelete.value;
+  if (!classId || deletingClass.value) return;
+
   try {
-    isLoading.value = true;
-    
-    // Delete from Firestore
+    deletingClass.value = true;
     await deleteDoc(doc(db, 'scheduledClasses', classId));
-    
-    // Remove from local state
     scheduledClasses.value = scheduledClasses.value.filter(item => item.id !== classId);
-    
+    classToDelete.value = null;
   } catch (err) {
     error.value = 'Erro ao excluir aula: ' + err.message;
     console.error(err);
-
-    isLoading.value = false;
+  } finally {
+    deletingClass.value = false;
   }
 };
 

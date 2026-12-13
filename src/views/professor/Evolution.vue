@@ -269,6 +269,16 @@
         </div>
       </div>
     </main>
+
+    <ConfirmModal
+      :open="Boolean(evolutionToDelete)"
+      :title="t('common.delete')"
+      :message="t('professor.confirmDeleteEvolution')"
+      :loading="deletingEvolution"
+      :error="evolutionError || ''"
+      @cancel="evolutionToDelete = null"
+      @confirm="runDeleteEvolution"
+    />
   </div>
 </template>
 
@@ -280,6 +290,7 @@ import { useStudentsStore } from '@/stores/students';
 import { useAuthStore } from '@/stores/auth';
 import { useEvolutionStore } from '@/stores/evolution';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 
 const { t, locale } = useI18n();
 const router = useRouter();
@@ -460,16 +471,27 @@ const saveEvolution = async () => {
   }
 };
 
-// Confirm deletion
-const confirmDelete = async (evolution) => {
-  if (confirm(t('professor.confirmDeleteEvolution'))) {
-    try {
-      await evolutionStore.deleteEvolution(evolution.id);
-      await fetchStudentEvolutions(selectedStudentId.value);
-    } catch (err) {
-      console.error('Error deleting evolution:', err);
-      evolutionError.value = t('professor.errorDeletingEvolution', { message: err.message });
-    }
+const evolutionToDelete = ref(null);
+const deletingEvolution = ref(false);
+
+const confirmDelete = (evolution) => {
+  evolutionError.value = '';
+  evolutionToDelete.value = evolution;
+};
+
+const runDeleteEvolution = async () => {
+  if (!evolutionToDelete.value || deletingEvolution.value) return;
+  deletingEvolution.value = true;
+  evolutionError.value = '';
+  try {
+    await evolutionStore.deleteEvolution(evolutionToDelete.value.id);
+    await fetchStudentEvolutions(selectedStudentId.value);
+    evolutionToDelete.value = null;
+  } catch (err) {
+    console.error('Error deleting evolution:', err);
+    evolutionError.value = t('professor.errorDeletingEvolution', { message: err.message });
+  } finally {
+    deletingEvolution.value = false;
   }
 };
 

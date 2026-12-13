@@ -280,6 +280,16 @@
         </div>
       </div>
     </main>
+
+    <ConfirmModal
+      :open="Boolean(anamnesisToDelete)"
+      :title="t('common.delete')"
+      :message="t('anamnesis.confirmDelete')"
+      :loading="deletingAnamnesis"
+      :error="saveError"
+      @cancel="anamnesisToDelete = null"
+      @confirm="runDeleteAnamnesis"
+    />
   </div>
 </template>
 
@@ -292,6 +302,7 @@ import { useStudentsStore } from '@/stores/students';
 import { useAnamnesisStore } from '@/stores/anamnesis';
 import { generateSingleAnamnesisPdf, generateAllAnamnesisPdf, getPrintContent } from '@/composables/useAnamnesisPdf';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -470,15 +481,26 @@ async function deleteAnamnesis(anamnesisId) {
   }
 }
 
+const anamnesisToDelete = ref(null);
+const deletingAnamnesis = ref(false);
+
 function confirmDeleteAnamnesis(item) {
-  if (!confirm(t('anamnesis.confirmDelete'))) return;
-  deleteAnamnesis(item.id);
+  saveError.value = '';
+  anamnesisToDelete.value = item.id;
 }
 
 function confirmDeleteSelectedAnamnesis() {
   if (!selectedAnamnesisId.value) return;
-  if (!confirm(t('anamnesis.confirmDelete'))) return;
-  deleteAnamnesis(selectedAnamnesisId.value);
+  saveError.value = '';
+  anamnesisToDelete.value = selectedAnamnesisId.value;
+}
+
+async function runDeleteAnamnesis() {
+  if (!anamnesisToDelete.value || deletingAnamnesis.value) return;
+  deletingAnamnesis.value = true;
+  await deleteAnamnesis(anamnesisToDelete.value);
+  deletingAnamnesis.value = false;
+  if (!saveError.value) anamnesisToDelete.value = null;
 }
 
 async function save() {
