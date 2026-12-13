@@ -146,7 +146,7 @@
       "lead": "Fotos e documentos do paciente (raio-X, ressonância, laudos, etc.).",
       "add": "Adicionar arquivo",
       "uploading": "Enviando…",
-      "limitHint": "Máximo 4 MB por arquivo · imagens ou PDF",
+      "limitHint": "Limite: 4 MB por arquivo (imagens ou PDF).",
       "saveFirst": "Salve a anamnese primeiro para liberar o envio de arquivos.",
       "empty": "Nenhum anexo nesta anamnese.",
       "view": "Visualizar",

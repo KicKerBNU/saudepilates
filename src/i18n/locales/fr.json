@@ -146,7 +146,7 @@
       "lead": "Photos et documents du patient (radio, IRM, comptes rendus, etc.).",
       "add": "Ajouter un fichier",
       "uploading": "Envoi…",
-      "limitHint": "Maximum 4 Mo par fichier · images ou PDF",
+      "limitHint": "Limite : 4 Mo par fichier (images ou PDF).",
       "saveFirst": "Enregistrez d’abord l’anamnèse pour activer l’envoi de fichiers.",
       "empty": "Aucune pièce jointe sur cette anamnèse.",
       "view": "Afficher",

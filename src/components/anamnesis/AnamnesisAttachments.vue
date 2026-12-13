@@ -184,11 +184,14 @@ onBeforeUnmount(() => {
 <template>
   <section class="rounded-lg border border-gray-200 bg-gray-50 p-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
+      <div class="min-w-0 flex-1">
         <h3 class="text-sm font-semibold text-gray-900">{{ t('anamnesis.attachments.title') }}</h3>
         <p class="mt-1 text-sm text-gray-600">{{ t('anamnesis.attachments.lead') }}</p>
+        <p class="mt-2 text-sm font-medium text-gray-800">
+          {{ t('anamnesis.attachments.limitHint') }}
+        </p>
       </div>
-      <div class="flex flex-col items-stretch gap-1 sm:items-end">
+      <div class="shrink-0">
         <input
           ref="fileInput"
           type="file"
@@ -206,9 +209,6 @@ onBeforeUnmount(() => {
         >
           {{ uploading ? t('anamnesis.attachments.uploading') : t('anamnesis.attachments.add') }}
         </button>
-        <p class="text-xs text-gray-500 sm:text-right">
-          {{ t('anamnesis.attachments.limitHint') }}
-        </p>
       </div>
     </div>
 

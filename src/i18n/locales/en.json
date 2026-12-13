@@ -146,7 +146,7 @@
       "lead": "Patient photos and documents (X-ray, MRI, medical reports, etc.).",
       "add": "Add file",
       "uploading": "Uploading…",
-      "limitHint": "Max 4 MB per file · images or PDF",
+      "limitHint": "Limit: 4 MB per file (images or PDF).",
       "saveFirst": "Save the anamnesis first to enable file uploads.",
       "empty": "No attachments on this anamnesis.",
       "view": "View",
