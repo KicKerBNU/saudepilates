@@ -140,7 +140,24 @@
     "noAnamnesisToExport": "No anamnesis records to export.",
     "quickActionDesc": "Fill in and print the anamnesis form for students.",
     "adminCardDesc": "View and fill in the anamnesis for all students.",
-    "viewAllAnamnesis": "View all anamneses"
+    "viewAllAnamnesis": "View all anamneses",
+    "attachments": {
+      "title": "Clinical attachments",
+      "lead": "Patient photos and documents (X-ray, MRI, medical reports, etc.).",
+      "add": "Add file",
+      "uploading": "Uploading…",
+      "saveFirst": "Save the anamnesis first to enable file uploads.",
+      "empty": "No attachments on this anamnesis.",
+      "view": "View",
+      "download": "Download",
+      "openExternal": "Open file",
+      "confirmDelete": "Delete attachment “{name}”?",
+      "loadError": "Could not load attachments.",
+      "uploadError": "Could not upload the file.",
+      "deleteError": "Could not delete the attachment.",
+      "tooLarge": "File larger than 4 MB (Netlify Function limit).",
+      "typeNotAllowed": "Use an image (JPG, PNG, WEBP…) or PDF."
+    }
   },
   "home": {
     "title": "SaúdePilates - Pilates Studio Management System",

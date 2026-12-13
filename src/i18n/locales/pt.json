@@ -140,7 +140,24 @@
     "noAnamnesisToExport": "Nenhuma anamnese cadastrada para exportar.",
     "quickActionDesc": "Preencha e imprima a ficha de anamnese dos alunos.",
     "adminCardDesc": "Visualize e preencha a anamnese de todos os alunos.",
-    "viewAllAnamnesis": "Ver anamneses"
+    "viewAllAnamnesis": "Ver anamneses",
+    "attachments": {
+      "title": "Anexos clínicos",
+      "lead": "Fotos e documentos do paciente (raio-X, ressonância, laudos, etc.).",
+      "add": "Adicionar arquivo",
+      "uploading": "Enviando…",
+      "saveFirst": "Salve a anamnese primeiro para liberar o envio de arquivos.",
+      "empty": "Nenhum anexo nesta anamnese.",
+      "view": "Visualizar",
+      "download": "Baixar",
+      "openExternal": "Abrir arquivo",
+      "confirmDelete": "Excluir o anexo “{name}”?",
+      "loadError": "Não foi possível carregar os anexos.",
+      "uploadError": "Não foi possível enviar o arquivo.",
+      "deleteError": "Não foi possível excluir o anexo.",
+      "tooLarge": "Arquivo maior que 4 MB (limite da Function Netlify).",
+      "typeNotAllowed": "Use imagem (JPG, PNG, WEBP…) ou PDF."
+    }
   },
   "home": {
     "title": "SaúdePilates - Sistema de Gestão para Estúdios de Pilates",

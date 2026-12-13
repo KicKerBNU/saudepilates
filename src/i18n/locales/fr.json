@@ -140,7 +140,24 @@
     "noAnamnesisToExport": "Aucune anamnèse enregistrée à exporter.",
     "quickActionDesc": "Remplissez et imprimez la fiche d'anamnèse des élèves.",
     "adminCardDesc": "Consultez et remplissez l'anamnèse de tous les élèves.",
-    "viewAllAnamnesis": "Voir les anamnèses"
+    "viewAllAnamnesis": "Voir les anamnèses",
+    "attachments": {
+      "title": "Pièces jointes cliniques",
+      "lead": "Photos et documents du patient (radio, IRM, comptes rendus, etc.).",
+      "add": "Ajouter un fichier",
+      "uploading": "Envoi…",
+      "saveFirst": "Enregistrez d’abord l’anamnèse pour activer l’envoi de fichiers.",
+      "empty": "Aucune pièce jointe sur cette anamnèse.",
+      "view": "Afficher",
+      "download": "Télécharger",
+      "openExternal": "Ouvrir le fichier",
+      "confirmDelete": "Supprimer la pièce jointe « {name} » ?",
+      "loadError": "Impossible de charger les pièces jointes.",
+      "uploadError": "Impossible d’envoyer le fichier.",
+      "deleteError": "Impossible de supprimer la pièce jointe.",
+      "tooLarge": "Fichier de plus de 4 Mo (limite de la Function Netlify).",
+      "typeNotAllowed": "Utilisez une image (JPG, PNG, WEBP…) ou un PDF."
+    }
   },
   "home": {
     "title": "SaúdePilates - Système de Gestion pour Studios de Pilates",

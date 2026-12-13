@@ -213,6 +213,12 @@
                   />
                 </div>
 
+                <AnamnesisAttachments
+                  :anamnesis-id="selectedAnamnesisId"
+                  :student-id="selectedStudentId"
+                  :disabled="anamnesisStore.loading"
+                />
+
                 <div class="flex flex-wrap gap-3 pt-4">
                   <button
                     type="submit"
@@ -303,6 +309,7 @@ import { useAnamnesisStore } from '@/stores/anamnesis';
 import { generateSingleAnamnesisPdf, generateAllAnamnesisPdf, getPrintContent } from '@/composables/useAnamnesisPdf';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
+import AnamnesisAttachments from '@/components/anamnesis/AnamnesisAttachments.vue';
 
 const { t } = useI18n();
 const route = useRoute();
