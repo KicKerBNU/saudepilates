@@ -14,6 +14,12 @@
             <router-link :to="homeOrDashboardLink" :class="[isActiveRoute('/') || isDashboardActive ? activeClass : inactiveClass]">
               {{ $t('nav.home') }}
             </router-link>
+            <router-link v-if="authStore.isAuthenticated" to="/sistema" :class="[isActiveRoute('/sistema') ? activeClass : inactiveClass]">
+              {{ $t('nav.system') }}
+            </router-link>
+            <router-link v-if="authStore.isAuthenticated" to="/aplicativo" :class="[isActiveRoute('/aplicativo') ? activeClass : inactiveClass]">
+              {{ $t('nav.app') }}
+            </router-link>
             <!-- Only show these links when user is not authenticated -->
             <router-link v-if="!authStore.isAuthenticated" to="/pricing" :class="[isActiveRoute('/pricing') ? activeClass : inactiveClass]">
               {{ $t('nav.pricing') }}

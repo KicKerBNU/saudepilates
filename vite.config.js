@@ -5,6 +5,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { compression } from 'vite-plugin-compression2';
+import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -16,6 +17,38 @@ export default defineConfig(({ mode }) => {
   plugins: [
     vue(), 
     tailwindcss(),
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['pwa/apple-touch-icon.png'],
+      manifest: {
+        name: 'Saúde Pilates',
+        short_name: 'Saúde Pilates',
+        description: 'Agenda, alunos e evolução do estúdio de Pilates.',
+        theme_color: '#4f46e5',
+        background_color: '#f9fafb',
+        display: 'standalone',
+        start_url: '/',
+        lang: 'pt-BR',
+        icons: [
+          { src: '/pwa/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/pwa/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/pwa/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+        ]
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/workbox-/, /^\/pwa\//],
+        runtimeCaching: [
+          {
+            urlPattern: ({ sameOrigin, request }) => sameOrigin && request.destination === 'image',
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'local-images', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 30 } }
+          }
+        ]
+      }
+    }),
     {
       name: 'inject-ga4-gtag',
       transformIndexHtml(html) {
@@ -39,6 +72,8 @@ export default defineConfig(({ mode }) => {
           'pricing.html', 
           'contact.html',
           'guia.html',
+          'sistema.html',
+          'aplicativo.html',
           'register.html',
           'privacy.html'
         ];

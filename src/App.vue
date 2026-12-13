@@ -1,10 +1,13 @@
 <script setup>
 import { defineAsyncComponent, onMounted, ref } from 'vue';
 import NavBar from './components/NavBar.vue';
+import MobileTabBar from './components/MobileTabBar.vue';
+import { useAuthStore } from './stores/auth';
 import Toast from './components/Toast.vue';
 const LeadModal = defineAsyncComponent(() => import('./components/LeadModal.vue'));
 
 const isLoading = ref(true);
+const authStore = useAuthStore();
 
 onMounted(() => {
   // Simply set loading to false - no Firebase initialization
@@ -23,7 +26,10 @@ onMounted(() => {
     </div>
     <div v-else>
       <NavBar />
-      <router-view></router-view>
+      <div :class="authStore.isAdmin || authStore.isProfessor ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''">
+        <router-view></router-view>
+      </div>
+      <MobileTabBar />
       <Toast />
     </div>
     <LeadModal />

@@ -5,6 +5,8 @@ import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 import Contact from '../views/Contact.vue'
 import GuideView from '../views/GuideView.vue'
+import SystemInfo from '../views/SystemInfo.vue'
+import InstallApp from '../views/InstallApp.vue'
 import AdminDashboard from '../views/admin/Dashboard.vue'
 import ProfessorsManagement from '../views/admin/ProfessorsManagement.vue'
 import StudentsManagement from '../views/admin/StudentsManagement.vue'
@@ -60,6 +62,16 @@ const routes = [
     path: '/guia',
     name: 'Guide',
     component: GuideView
+  },
+  {
+    path: '/sistema',
+    name: 'SystemInfo',
+    component: SystemInfo
+  },
+  {
+    path: '/aplicativo',
+    name: 'InstallApp',
+    component: InstallApp
   },
   {
     path: '/privacy',

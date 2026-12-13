@@ -81,8 +81,12 @@
   },
   "nav": {
     "home": "Início",
+    "tabEvolution": "Evolução",
+    "tabStudents": "Alunos",
     "pricing": "Preços",
     "guide": "Guia",
+    "system": "Sistema",
+    "app": "Aplicativo",
     "privacy": "Privacidade",
     "contact": "Contato",
     "subscription": "Assinatura",
@@ -887,6 +891,66 @@
     "sending": "Enviando...",
     "errorSending": "Não foi possível enviar. Tente novamente.",
     "errorSendingLocalDev": "Formulários Netlify só funcionam em produção ou com \"netlify dev\"."
+  },
+  "systemInfo": {
+    "seoTitle": "O sistema - Saúde Pilates",
+    "seoDescription": "O que o Saúde Pilates faz e o que cada usuário vê: administrador, recepção, professor e aluno.",
+    "title": "O sistema",
+    "intro": "O Saúde Pilates organiza o dia a dia do estúdio: agenda, alunos, presença, evolução e pagamentos. Cada pessoa entra com o próprio usuário e vê somente o que é da sua função.",
+    "usersTitle": "Quem usa o sistema",
+    "roles": {
+      "admin": {
+        "title": "Administrador",
+        "description": "Dono ou responsável pelo estúdio. Cadastra professores, recepção e alunos, cria os planos, acompanha pagamentos, a agenda, a anamnese e os dados da empresa."
+      },
+      "reception": {
+        "title": "Recepção",
+        "description": "Atende no balcão. Consulta e cadastra alunos, registra pagamentos e consulta a agenda das aulas."
+      },
+      "professor": {
+        "title": "Professor",
+        "description": "Dá as aulas. Vê a própria agenda, marca presença, registra a evolução dos alunos, consulta a anamnese e acompanha os ganhos."
+      },
+      "student": {
+        "title": "Aluno",
+        "description": "Vê as próprias aulas, o histórico e a situação dos pagamentos."
+      }
+    },
+    "featuresTitle": "O que dá para fazer",
+    "features": {
+      "schedule": "Agenda de aulas, por professor e por aluno.",
+      "people": "Cadastro de alunos, professores e recepção.",
+      "plans": "Planos do estúdio, com valor e quantidade de aulas.",
+      "payments": "Registro e acompanhamento dos pagamentos dos alunos.",
+      "attendance": "Presença nas aulas.",
+      "evolution": "Evolução do aluno, registrada pelo professor.",
+      "anamnesis": "Anamnese, com opção de imprimir ou salvar em PDF.",
+      "professorPayments": "Pagamentos dos professores.",
+      "company": "Dados da empresa, no usuário administrador."
+    }
+  },
+  "installApp": {
+    "seoTitle": "Instalar o aplicativo - Saúde Pilates",
+    "seoDescription": "Como colocar o Saúde Pilates na tela do celular ou do computador, sem ir à loja de aplicativos.",
+    "title": "Instalar o aplicativo",
+    "intro": "O aplicativo é o Saúde Pilates na tela do celular ou do computador. Não é preciso baixar nada na loja. A instalação é feita no site em que você já entra, com o mesmo usuário e a mesma senha.",
+    "androidTitle": "No celular Android",
+    "iphoneTitle": "No iPhone",
+    "computerTitle": "No computador",
+    "steps": {
+      "android1": "Abra o Saúde Pilates no Chrome.",
+      "android2": "Toque nos três pontinhos, no canto da tela.",
+      "android3": "Toque em Instalar app ou em Adicionar à tela inicial e confirme.",
+      "iphone1": "Abra o Saúde Pilates no Safari.",
+      "iphone2": "Toque no botão Compartilhar, o quadrado com a seta para cima.",
+      "iphone3": "Toque em Adicionar à Tela de Início e depois em Adicionar.",
+      "computer1": "Abra o Saúde Pilates no Chrome ou no Edge.",
+      "computer2": "Clique no ícone de instalar, na barra de endereço. Se ele não aparecer, abra o menu do navegador.",
+      "computer3": "Clique em Instalar Saúde Pilates e confirme."
+    },
+    "afterTitle": "Depois de instalar",
+    "after": "O ícone Saúde Pilates fica na tela inicial do celular ou na lista de programas do computador. Ao abrir, entra direto no sistema, sem a barra do navegador.",
+    "missing": "Se a opção de instalar não aparecer, use o Chrome no Android e no computador, ou o Safari no iPhone, e permaneça alguns segundos na página."
   },
   "app": {
     "loading": "Carregando..."

@@ -13,7 +13,7 @@
 
       <div class="px-4 py-6 sm:px-0">
         <!-- Filter and Calendar Controls -->
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+        <div class="mb-6 hidden flex-col justify-between gap-4 md:flex md:flex-row md:items-center">
           <div class="flex items-center">
             <button @click="previousWeek" class="p-2 rounded-full hover:bg-gray-200">
               <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -86,8 +86,24 @@
           </svg>
         </div>
 
+        <MobileDayAgenda
+          v-else
+          show-professor
+          allow-delete
+          :title="mobileDayTitle"
+          :appointments="mobileDay?.appointments || []"
+          @previous="shiftMobileDay(-1)"
+          @next="shiftMobileDay(1)"
+          @today="today"
+          @presence="registerPresence"
+          @evolution="openEvolution"
+          @reschedule="openReschedule"
+          @delete="deleteAppointment"
+          @schedule="openMobileSchedule"
+        />
+
         <!-- Weekly Calendar -->
-        <div v-else class="bg-white rounded-lg shadow overflow-hidden">
+        <div v-if="!loading" class="hidden overflow-hidden rounded-lg bg-white shadow md:block">
           <!-- Calendar Header -->
           <div class="grid gap-px bg-gray-200 border-b" :style="{ gridTemplateColumns: weekColumnTemplate }">
             <button
@@ -287,7 +303,7 @@
 
       <!-- Schedule New Class Modal -->
       <div v-if="showScheduleModal" class="fixed inset-0 overflow-y-auto h-full w-full z-50" @click.self="closeScheduleModal">
-        <div class="relative top-10 mx-auto p-5 w-full max-w-2xl rounded-lg bg-white my-10" style="box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05);">
+        <div class="relative mx-auto min-h-full w-full max-w-2xl bg-white p-5 max-md:rounded-none md:top-10 md:my-10 md:min-h-0 md:rounded-lg" style="box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.05);">
           <div class="mt-3">
             <h3 class="text-lg font-medium text-gray-900 mb-4">{{ $t('professor.scheduleNewClass') }}</h3>
             <form @submit.prevent="scheduleClass">
@@ -577,6 +593,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays';
+import MobileDayAgenda from '@/components/schedule/MobileDayAgenda.vue';
 import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import { colorForPlan, planCardStyle } from '../../utils/planColors';
 import { ptBR, enUS } from 'date-fns/locale';
@@ -790,6 +807,36 @@ const nextWeek = () => {
 const today = () => {
   currentDate.value = new Date();
   fetchAppointments();
+};
+
+const mobileDay = computed(() => {
+  const key = formatDateYYYYMMDD(currentDate.value);
+  return weekDays.value.find(day => day.date === key) || null;
+});
+
+const mobileDayTitle = computed(() => {
+  if (!mobileDay.value) return '';
+  return format(dateFromScheduleKey(mobileDay.value.date), 'PPPP', { locale: dateFnsLocale.value });
+});
+
+const shiftMobileDay = (delta) => {
+  const next = new Date(currentDate.value);
+  const previousWeekStart = new Date(currentDate.value);
+  previousWeekStart.setDate(previousWeekStart.getDate() - previousWeekStart.getDay());
+  next.setDate(next.getDate() + delta);
+  const nextWeekStart = new Date(next);
+  nextWeekStart.setDate(nextWeekStart.getDate() - nextWeekStart.getDay());
+  currentDate.value = next;
+  if (formatDateYYYYMMDD(previousWeekStart) !== formatDateYYYYMMDD(nextWeekStart)) {
+    fetchAppointments();
+  }
+};
+
+const openMobileSchedule = () => {
+  const date = mobileDay.value?.date || formatDateYYYYMMDD(currentDate.value);
+  selectedDateForSchedule.value = date;
+  selectedDate.value = String(date).slice(0, 10);
+  showScheduleModal.value = true;
 };
 
 // Format time range (e.g., "07:00 - 07:59")

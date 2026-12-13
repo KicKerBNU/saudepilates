@@ -323,7 +323,7 @@
         <h2 class="text-lg font-medium text-gray-900 mb-4">{{ $t('professor.quickActions') }}</h2>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <!-- Schedule Button - Moved to First Position -->
-          <router-link to="/professor/schedule" class="bg-white overflow-hidden shadow rounded-lg hover:bg-gray-50">
+          <router-link to="/professor/schedule" class="block min-h-[5.5rem] overflow-hidden rounded-lg bg-white shadow hover:bg-gray-50">
             <div class="px-4 py-5 sm:p-6">
               <div class="flex items-center">
                 <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
@@ -341,25 +341,7 @@
             </div>
           </router-link>
           
-          <router-link to="/professor/students" class="bg-white overflow-hidden shadow rounded-lg hover:bg-gray-50">
-            <div class="px-4 py-5 sm:p-6">
-              <div class="flex items-center">
-                <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
-                  <svg class="h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
-                </div>
-                <div class="ml-5 w-0 flex-1">
-                  <h3 class="text-lg font-medium text-gray-900">{{ $t('professor.manageStudents') }}</h3>
-                  <p class="mt-1 text-sm text-gray-500">
-                    {{ $t('professor.manageStudentsDesc') }}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </router-link>
-
-          <router-link to="/professor/evolution" class="bg-white overflow-hidden shadow rounded-lg hover:bg-gray-50">
+          <router-link to="/professor/evolution" class="block min-h-[5.5rem] overflow-hidden rounded-lg bg-white shadow hover:bg-gray-50">
             <div class="px-4 py-5 sm:p-6">
               <div class="flex items-center">
                 <div class="flex-shrink-0 bg-purple-500 rounded-md p-3">
@@ -371,6 +353,24 @@
                   <h3 class="text-lg font-medium text-gray-900">{{ $t('professor.studentEvolution') }}</h3>
                   <p class="mt-1 text-sm text-gray-500">
                     {{ $t('professor.studentEvolutionDesc') }}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </router-link>
+
+          <router-link to="/professor/students" class="block min-h-[5.5rem] overflow-hidden rounded-lg bg-white shadow hover:bg-gray-50">
+            <div class="px-4 py-5 sm:p-6">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 bg-indigo-500 rounded-md p-3">
+                  <svg class="h-6 w-6 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                </div>
+                <div class="ml-5 w-0 flex-1">
+                  <h3 class="text-lg font-medium text-gray-900">{{ $t('professor.manageStudents') }}</h3>
+                  <p class="mt-1 text-sm text-gray-500">
+                    {{ $t('professor.manageStudentsDesc') }}
                   </p>
                 </div>
               </div>

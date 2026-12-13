@@ -81,8 +81,12 @@
   },
   "nav": {
     "home": "Home",
+    "tabEvolution": "Evolution",
+    "tabStudents": "Students",
     "pricing": "Pricing",
     "guide": "Guide",
+    "system": "System",
+    "app": "App",
     "privacy": "Privacy",
     "contact": "Contact",
     "subscription": "Subscription",
@@ -886,6 +890,66 @@
     "sending": "Sending...",
     "errorSending": "Could not send. Please try again.",
     "errorSendingLocalDev": "Netlify forms only work in production or with \"netlify dev\"."
+  },
+  "systemInfo": {
+    "seoTitle": "The system - Saúde Pilates",
+    "seoDescription": "What Saúde Pilates does and what each user sees: administrator, front desk, teacher and student.",
+    "title": "The system",
+    "intro": "Saúde Pilates organizes the studio day to day: schedule, students, attendance, progress and payments. Each person signs in with their own user and sees only what belongs to their role.",
+    "usersTitle": "Who uses the system",
+    "roles": {
+      "admin": {
+        "title": "Administrator",
+        "description": "Studio owner or manager. Adds teachers, front desk and students, creates plans, follows payments, the schedule, health forms and company details."
+      },
+      "reception": {
+        "title": "Front desk",
+        "description": "Works at the desk. Looks up and registers students, records payments and checks the class schedule."
+      },
+      "professor": {
+        "title": "Teacher",
+        "description": "Teaches the classes. Sees their own schedule, marks attendance, records student progress, checks health forms and follows earnings."
+      },
+      "student": {
+        "title": "Student",
+        "description": "Sees their own classes, history and payment status."
+      }
+    },
+    "featuresTitle": "What you can do",
+    "features": {
+      "schedule": "Class schedule, by teacher and by student.",
+      "people": "Student, teacher and front desk records.",
+      "plans": "Studio plans, with price and number of classes.",
+      "payments": "Student payment records and follow-up.",
+      "attendance": "Class attendance.",
+      "evolution": "Student progress, recorded by the teacher.",
+      "anamnesis": "Health form, with print or PDF.",
+      "professorPayments": "Teacher payments.",
+      "company": "Company details, on the administrator user."
+    }
+  },
+  "installApp": {
+    "seoTitle": "Install the app - Saúde Pilates",
+    "seoDescription": "How to put Saúde Pilates on a phone or computer screen, without an app store.",
+    "title": "Install the app",
+    "intro": "The app is Saúde Pilates on your phone or computer screen. You do not download it from a store. You install it from the site you already use, with the same user and password.",
+    "androidTitle": "On an Android phone",
+    "iphoneTitle": "On an iPhone",
+    "computerTitle": "On a computer",
+    "steps": {
+      "android1": "Open Saúde Pilates in Chrome.",
+      "android2": "Tap the three dots in the corner of the screen.",
+      "android3": "Tap Install app or Add to Home screen, then confirm.",
+      "iphone1": "Open Saúde Pilates in Safari.",
+      "iphone2": "Tap the Share button, the square with an arrow pointing up.",
+      "iphone3": "Tap Add to Home Screen, then Add.",
+      "computer1": "Open Saúde Pilates in Chrome or Edge.",
+      "computer2": "Click the install icon in the address bar. If it is not there, open the browser menu.",
+      "computer3": "Click Install Saúde Pilates and confirm."
+    },
+    "afterTitle": "After you install it",
+    "after": "The Saúde Pilates icon stays on the phone home screen or in the computer's program list. Opening it goes straight into the system, without the browser bar.",
+    "missing": "If the install option does not appear, use Chrome on Android and on the computer, or Safari on iPhone, and stay on the page for a few seconds."
   },
   "app": {
     "loading": "Loading..."

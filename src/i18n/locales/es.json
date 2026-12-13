@@ -81,8 +81,12 @@
   },
   "nav": {
     "home": "Inicio",
+    "tabEvolution": "Evolución",
+    "tabStudents": "Alumnos",
     "pricing": "Precios",
     "guide": "Guía",
+    "system": "Sistema",
+    "app": "Aplicación",
     "privacy": "Privacidad",
     "contact": "Contacto",
     "subscription": "Suscripción",
@@ -889,6 +893,66 @@
     "sending": "Enviando...",
     "errorSending": "No se pudo enviar. Intente de nuevo.",
     "errorSendingLocalDev": "Los formularios de Netlify solo funcionan en producción o con \"netlify dev\"."
+  },
+  "systemInfo": {
+    "seoTitle": "El sistema - Saúde Pilates",
+    "seoDescription": "Qué hace Saúde Pilates y qué ve cada usuario: administrador, recepción, profesor y alumno.",
+    "title": "El sistema",
+    "intro": "Saúde Pilates organiza el día a día del estudio: agenda, alumnos, asistencia, evolución y pagos. Cada persona entra con su propio usuario y ve solo lo que corresponde a su función.",
+    "usersTitle": "Quién usa el sistema",
+    "roles": {
+      "admin": {
+        "title": "Administrador",
+        "description": "Dueño o responsable del estudio. Registra profesores, recepción y alumnos, crea los planes, sigue los pagos, la agenda, la anamnesis y los datos de la empresa."
+      },
+      "reception": {
+        "title": "Recepción",
+        "description": "Atiende en el mostrador. Consulta y registra alumnos, anota pagos y consulta la agenda de las clases."
+      },
+      "professor": {
+        "title": "Profesor",
+        "description": "Da las clases. Ve su propia agenda, marca la asistencia, registra la evolución de los alumnos, consulta la anamnesis y sigue sus ganancias."
+      },
+      "student": {
+        "title": "Alumno",
+        "description": "Ve sus propias clases, el historial y el estado de los pagos."
+      }
+    },
+    "featuresTitle": "Qué se puede hacer",
+    "features": {
+      "schedule": "Agenda de clases, por profesor y por alumno.",
+      "people": "Registro de alumnos, profesores y recepción.",
+      "plans": "Planes del estudio, con valor y cantidad de clases.",
+      "payments": "Registro y seguimiento de los pagos de los alumnos.",
+      "attendance": "Asistencia a las clases.",
+      "evolution": "Evolución del alumno, registrada por el profesor.",
+      "anamnesis": "Anamnesis, con opción de imprimir o guardar en PDF.",
+      "professorPayments": "Pagos de los profesores.",
+      "company": "Datos de la empresa, en el usuario administrador."
+    }
+  },
+  "installApp": {
+    "seoTitle": "Instalar la aplicación - Saúde Pilates",
+    "seoDescription": "Cómo poner Saúde Pilates en la pantalla del celular o de la computadora, sin ir a la tienda de aplicaciones.",
+    "title": "Instalar la aplicación",
+    "intro": "La aplicación es Saúde Pilates en la pantalla del celular o de la computadora. No hace falta descargarla de la tienda. Se instala desde el sitio en el que ya entra, con el mismo usuario y la misma contraseña.",
+    "androidTitle": "En el celular Android",
+    "iphoneTitle": "En el iPhone",
+    "computerTitle": "En la computadora",
+    "steps": {
+      "android1": "Abra Saúde Pilates en Chrome.",
+      "android2": "Toque los tres puntos, en la esquina de la pantalla.",
+      "android3": "Toque Instalar app o Añadir a la pantalla de inicio y confirme.",
+      "iphone1": "Abra Saúde Pilates en Safari.",
+      "iphone2": "Toque el botón Compartir, el cuadrado con la flecha hacia arriba.",
+      "iphone3": "Toque Añadir a pantalla de inicio y después Añadir.",
+      "computer1": "Abra Saúde Pilates en Chrome o en Edge.",
+      "computer2": "Haga clic en el icono de instalar, en la barra de direcciones. Si no aparece, abra el menú del navegador.",
+      "computer3": "Haga clic en Instalar Saúde Pilates y confirme."
+    },
+    "afterTitle": "Después de instalar",
+    "after": "El icono Saúde Pilates queda en la pantalla de inicio del celular o en la lista de programas de la computadora. Al abrirlo, entra directo al sistema, sin la barra del navegador.",
+    "missing": "Si no aparece la opción de instalar, use Chrome en Android y en la computadora, o Safari en el iPhone, y permanezca unos segundos en la página."
   },
   "app": {
     "loading": "Cargando..."

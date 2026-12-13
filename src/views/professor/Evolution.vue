@@ -68,7 +68,7 @@
                 <span v-else>{{ $t('common.add') }}</span>
               </button>
             </div>
-            <div v-if="showAddForm" class="px-4 py-5 sm:p-6 border-t border-gray-200">
+            <div v-if="showAddForm" class="border-t border-gray-200 px-4 py-5 max-md:pb-28 sm:p-6">
               <form @submit.prevent="saveEvolution">
                 <div class="grid grid-cols-1 gap-y-8 gap-x-6 sm:grid-cols-6">
                   <div v-if="authStore.isAdmin" class="sm:col-span-6">
@@ -140,10 +140,10 @@
                             <button 
                               type="button"
                               @click="newEvolution.rating = rating"
-                              class="flex items-center justify-center focus:outline-none transition-all duration-150 relative h-full"
+                              class="relative flex h-11 w-11 items-center justify-center focus:outline-none transition-all duration-150"
                             >
                               <svg 
-                                class="w-[24px] h-[24px] transition-colors duration-150" 
+                                class="h-8 w-8 transition-colors duration-150" 
                                 :class="{
                                   'text-yellow-400': newEvolution.rating >= rating,
                                   'text-gray-300 hover:text-yellow-300': newEvolution.rating < rating
@@ -179,7 +179,7 @@
                     </div>
                   </div>
                 </div>
-                <div class="mt-5 flex justify-end">
+                <div class="mt-5 hidden justify-end md:flex">
                   <button
                     type="button"
                     @click="toggleAddForm"
@@ -191,6 +191,16 @@
                     type="submit"
                     :disabled="saving"
                     class="inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
+                  >
+                    <span v-if="saving">{{ $t('common.saving') }}</span>
+                    <span v-else>{{ saveButtonText }}</span>
+                  </button>
+                </div>
+                <div class="fixed inset-x-0 z-30 border-t border-gray-200 bg-white p-3 md:hidden" style="bottom: calc(4.5rem + env(safe-area-inset-bottom))">
+                  <button
+                    type="submit"
+                    :disabled="saving"
+                    class="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
                   >
                     <span v-if="saving">{{ $t('common.saving') }}</span>
                     <span v-else>{{ saveButtonText }}</span>

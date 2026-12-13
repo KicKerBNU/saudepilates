@@ -30,6 +30,7 @@
     "@vitejs/plugin-vue": "^5.2.1",
     "vite": "^6.1.0",
     "vite-plugin-compression2": "^2.5.0",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-static-copy": "^2.3.0"
   }
 }

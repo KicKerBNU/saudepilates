@@ -81,8 +81,12 @@
   },
   "nav": {
     "home": "Accueil",
+    "tabEvolution": "Évolution",
+    "tabStudents": "Élèves",
     "pricing": "Tarifs",
     "guide": "Guide",
+    "system": "Système",
+    "app": "Application",
     "privacy": "Confidentialité",
     "contact": "Contact",
     "subscription": "Abonnement",
@@ -887,6 +891,66 @@
     "sending": "Envoi en cours...",
     "errorSending": "Impossible d'envoyer. Veuillez réessayer.",
     "errorSendingLocalDev": "Les formulaires Netlify ne fonctionnent qu'en production ou avec \"netlify dev\"."
+  },
+  "systemInfo": {
+    "seoTitle": "Le système - Saúde Pilates",
+    "seoDescription": "Ce que fait Saúde Pilates et ce que chaque utilisateur voit : administrateur, accueil, professeur et élève.",
+    "title": "Le système",
+    "intro": "Saúde Pilates organise le quotidien du studio : agenda, élèves, présence, évolution et paiements. Chaque personne se connecte avec son propre utilisateur et ne voit que ce qui correspond à son rôle.",
+    "usersTitle": "Qui utilise le système",
+    "roles": {
+      "admin": {
+        "title": "Administrateur",
+        "description": "Propriétaire ou responsable du studio. Inscrit les professeurs, l'accueil et les élèves, crée les formules, suit les paiements, l'agenda, l'anamnèse et les informations de l'entreprise."
+      },
+      "reception": {
+        "title": "Accueil",
+        "description": "Travaille au comptoir. Consulte et inscrit les élèves, enregistre les paiements et consulte l'agenda des cours."
+      },
+      "professor": {
+        "title": "Professeur",
+        "description": "Donne les cours. Voit son propre agenda, note la présence, enregistre l'évolution des élèves, consulte l'anamnèse et suit ses gains."
+      },
+      "student": {
+        "title": "Élève",
+        "description": "Voit ses propres cours, l'historique et l'état des paiements."
+      }
+    },
+    "featuresTitle": "Ce que l'on peut faire",
+    "features": {
+      "schedule": "Agenda des cours, par professeur et par élève.",
+      "people": "Fiches des élèves, des professeurs et de l'accueil.",
+      "plans": "Formules du studio, avec le prix et le nombre de cours.",
+      "payments": "Enregistrement et suivi des paiements des élèves.",
+      "attendance": "Présence aux cours.",
+      "evolution": "Évolution de l'élève, notée par le professeur.",
+      "anamnesis": "Anamnèse, avec impression ou PDF.",
+      "professorPayments": "Paiements des professeurs.",
+      "company": "Informations de l'entreprise, sur l'utilisateur administrateur."
+    }
+  },
+  "installApp": {
+    "seoTitle": "Installer l'application - Saúde Pilates",
+    "seoDescription": "Comment placer Saúde Pilates sur l'écran du téléphone ou de l'ordinateur, sans passer par une boutique d'applications.",
+    "title": "Installer l'application",
+    "intro": "L'application, c'est Saúde Pilates sur l'écran du téléphone ou de l'ordinateur. Il n'est pas nécessaire de la télécharger dans une boutique. L'installation se fait depuis le site que vous utilisez déjà, avec le même utilisateur et le même mot de passe.",
+    "androidTitle": "Sur un téléphone Android",
+    "iphoneTitle": "Sur iPhone",
+    "computerTitle": "Sur l'ordinateur",
+    "steps": {
+      "android1": "Ouvrez Saúde Pilates dans Chrome.",
+      "android2": "Touchez les trois points, dans le coin de l'écran.",
+      "android3": "Touchez Installer l'application ou Ajouter à l'écran d'accueil, puis confirmez.",
+      "iphone1": "Ouvrez Saúde Pilates dans Safari.",
+      "iphone2": "Touchez le bouton Partager, le carré avec la flèche vers le haut.",
+      "iphone3": "Touchez Sur l'écran d'accueil, puis Ajouter.",
+      "computer1": "Ouvrez Saúde Pilates dans Chrome ou Edge.",
+      "computer2": "Cliquez sur l'icône d'installation dans la barre d'adresse. Si elle n'apparaît pas, ouvrez le menu du navigateur.",
+      "computer3": "Cliquez sur Installer Saúde Pilates et confirmez."
+    },
+    "afterTitle": "Après l'installation",
+    "after": "L'icône Saúde Pilates reste sur l'écran d'accueil du téléphone ou dans la liste des programmes de l'ordinateur. En l'ouvrant, on entre directement dans le système, sans la barre du navigateur.",
+    "missing": "Si l'option d'installation n'apparaît pas, utilisez Chrome sur Android et sur l'ordinateur, ou Safari sur iPhone, et restez quelques secondes sur la page."
   },
   "app": {
     "loading": "Chargement..."
