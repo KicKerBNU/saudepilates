@@ -13,8 +13,8 @@
 
       <div class="px-4 pb-6 sm:px-0">
         <div v-if="loading" class="text-sm text-gray-500">{{ $t('common.loading') }}</div>
-        <div v-else-if="subscriptionBlocked" class="rounded-lg bg-white p-6 shadow">
-          <p class="text-sm text-gray-700">{{ $t('admin.subscriptionBlockedReception') }}</p>
+        <div v-else-if="subscriptionBlocked" class="max-w-2xl">
+          <SubscriptionPayerNotice />
         </div>
         <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <DashboardFeatureCard
@@ -55,6 +55,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useSubscriptionStore } from '../../stores/subscription';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import DashboardFeatureCard from '@/components/admin/DashboardFeatureCard.vue';
+import SubscriptionPayerNotice from '@/components/SubscriptionPayerNotice.vue';
 
 const router = useRouter();
 const { t } = useI18n();

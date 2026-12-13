@@ -1,13 +1,43 @@
 <script setup>
-import { defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import NavBar from './components/NavBar.vue';
 import MobileTabBar from './components/MobileTabBar.vue';
+import SubscriptionPayerNotice from './components/SubscriptionPayerNotice.vue';
 import { useAuthStore } from './stores/auth';
+import { useSubscriptionStore } from './stores/subscription';
 import Toast from './components/Toast.vue';
 const LeadModal = defineAsyncComponent(() => import('./components/LeadModal.vue'));
 
 const isLoading = ref(true);
+const subscriptionReady = ref(false);
 const authStore = useAuthStore();
+const subscriptionStore = useSubscriptionStore();
+
+watch(
+  () => [authStore.isAuthenticated, authStore.companyId, authStore.userProfile?.role],
+  async ([authenticated, companyId, role]) => {
+    if (!authenticated || !companyId || role === 'admin' || role === 'reception') {
+      subscriptionReady.value = false;
+      return;
+    }
+    try {
+      await subscriptionStore.fetchSubscription();
+    } catch (error) {
+      console.error('Error checking subscription:', error);
+    } finally {
+      subscriptionReady.value = true;
+    }
+  },
+  { immediate: true }
+);
+
+const showSubscriptionPayer = computed(() =>
+  subscriptionReady.value &&
+  authStore.isAuthenticated &&
+  !authStore.isAdmin &&
+  !authStore.isReception &&
+  !subscriptionStore.isValid
+);
 
 onMounted(() => {
   // Simply set loading to false - no Firebase initialization
@@ -27,6 +57,9 @@ onMounted(() => {
     <div v-else>
       <NavBar />
       <div :class="authStore.isAdmin || authStore.isProfessor ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''">
+        <div v-if="showSubscriptionPayer" class="mx-auto max-w-3xl px-4 pt-6">
+          <SubscriptionPayerNotice />
+        </div>
         <router-view></router-view>
       </div>
       <MobileTabBar />
