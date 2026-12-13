@@ -1,15 +1,8 @@
 <template>
   <div class="min-h-screen bg-gray-100">
     <header class="bg-white shadow">
-      <div class="max-w-7xl mx-auto py-4 px-4 sm:py-6 sm:px-6 lg:px-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="max-w-7xl mx-auto py-4 px-4 sm:py-6 sm:px-6 lg:px-8">
         <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">{{ $t('admin.reception') }}</h1>
-        <button
-          type="button"
-          class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-          @click="openAdd"
-        >
-          {{ $t('admin.addReception') }}
-        </button>
       </div>
     </header>
 
@@ -69,6 +62,7 @@
             </div>
           </li>
         </ul>
+        <AddListButton @click="openAdd">{{ $t('admin.addReception') }}</AddListButton>
       </div>
     </main>
 
@@ -156,6 +150,7 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import AddListButton from '@/components/admin/AddListButton.vue';
 
 const router = useRouter();
 const { t } = useI18n();

@@ -47,24 +47,13 @@
       <!-- Students List -->
       <div class="bg-white shadow overflow-hidden sm:rounded-md">
         <div class="px-4 py-4 sm:px-6 sm:py-5">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <div>
-              <h3 class="text-base sm:text-lg leading-6 font-medium text-gray-900">
-                {{ $t('admin.studentList') }}
-              </h3>
-              <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                {{ $t('admin.studentsAssociated') }}
-              </p>
-            </div>
-            <button 
-              @click="openAddStudentModal"
-              class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"
-            >
-              <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              {{ $t('admin.addStudent') }}
-            </button>
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg leading-6 font-medium text-gray-900">
+              {{ $t('admin.studentList') }}
+            </h3>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">
+              {{ $t('admin.studentsAssociated') }}
+            </p>
           </div>
           <!-- Search Input -->
           <div class="w-full sm:w-80">
@@ -133,12 +122,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
           <p class="mt-2 text-sm text-gray-500">{{ $t('admin.noStudentsYet') }}</p>
-          <button 
-            @click="openAddStudentModal"
-            class="mt-4 w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"
-          >
-            {{ $t('admin.addStudent') }}
-          </button>
         </div>
         
         <div v-else-if="filteredAndSortedStudents.length === 0" class="text-center py-8 sm:py-10">
@@ -220,6 +203,7 @@
             </div>
           </li>
         </ul>
+        <AddListButton @click="openAddStudentModal">{{ $t('admin.addStudent') }}</AddListButton>
       </div>
     </main>
     
@@ -714,6 +698,7 @@ import { useToast } from '@/composables/useToast';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import AddListButton from '@/components/admin/AddListButton.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 
 const { t, locale } = useI18n();

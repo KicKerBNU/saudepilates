@@ -38,29 +38,18 @@
 
       <!-- Plans List -->
       <div class="bg-white shadow overflow-hidden sm:rounded-lg">
-        <div class="px-4 py-4 sm:px-6 sm:py-5 border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <h3 class="text-base sm:text-lg font-medium text-gray-900">{{ $t('admin.planList') }}</h3>
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div class="relative w-full sm:w-52">
-              <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
-              </svg>
-              <input
-                v-model="planSearch"
-                type="search"
-                :placeholder="$t('admin.searchPlans')"
-                class="w-full rounded-md border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-gray-300 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-300"
-              />
-            </div>
-          <button 
-            @click="openAddPlanModal"
-            class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-          >
-            <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+        <div class="border-b border-gray-200 px-4 py-4 sm:px-6 sm:py-5">
+          <h3 class="text-base font-medium text-gray-900 sm:text-lg">{{ $t('admin.planList') }}</h3>
+          <div class="relative mt-3 w-full sm:w-52">
+            <svg class="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 100-14 7 7 0 000 14z" />
             </svg>
-            {{ $t('admin.addPlan') }}
-          </button>
+            <input
+              v-model="planSearch"
+              type="search"
+              :placeholder="$t('admin.searchPlans')"
+              class="w-full rounded-md border border-gray-200 bg-gray-50 py-1.5 pl-8 pr-3 text-sm text-gray-700 placeholder:text-gray-400 focus:border-gray-300 focus:bg-white focus:outline-none focus:ring-1 focus:ring-gray-300"
+            />
           </div>
         </div>
         <ul role="list" class="divide-y divide-gray-200">
@@ -135,6 +124,7 @@
             {{ $t('admin.noPlansMatchSearch') }}
           </li>
         </ul>
+        <AddListButton @click="openAddPlanModal">{{ $t('admin.addPlan') }}</AddListButton>
       </div>
     </main>
     
@@ -571,6 +561,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import AddListButton from '@/components/admin/AddListButton.vue';
 import PlanColorPicker from '@/components/admin/PlanColorPicker.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';

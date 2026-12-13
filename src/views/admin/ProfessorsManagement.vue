@@ -48,24 +48,13 @@
       <!-- Professors List -->
       <div class="bg-white shadow overflow-hidden sm:rounded-md">
         <div class="px-4 py-4 sm:px-6 sm:py-5">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <div>
-              <h3 class="text-base sm:text-lg leading-6 font-medium text-gray-900">
-                {{ $t('admin.professorList') }}
-              </h3>
-              <p class="mt-1 max-w-2xl text-sm text-gray-500">
-                {{ $t('admin.professorsAssociated') }}
-              </p>
-            </div>
-            <button 
-              @click="openAddProfessorModal"
-              class="w-full sm:w-auto inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-            >
-              <svg class="h-5 w-5 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-              </svg>
-              {{ $t('admin.addProfessor') }}
-            </button>
+          <div class="mb-4">
+            <h3 class="text-base sm:text-lg leading-6 font-medium text-gray-900">
+              {{ $t('admin.professorList') }}
+            </h3>
+            <p class="mt-1 max-w-2xl text-sm text-gray-500">
+              {{ $t('admin.professorsAssociated') }}
+            </p>
           </div>
           <!-- Search Input -->
           <div class="w-full sm:w-80">
@@ -134,12 +123,6 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
           <p class="mt-2 text-sm text-gray-500">{{ $t('admin.noProfessorsYet') }}</p>
-          <button 
-            @click="openAddProfessorModal"
-            class="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-          >
-            {{ $t('admin.addProfessor') }}
-          </button>
         </div>
         
         <div v-else-if="filteredAndSortedProfessors.length === 0" class="text-center py-8 sm:py-10">
@@ -207,6 +190,7 @@
             </div>
           </li>
         </ul>
+        <AddListButton @click="openAddProfessorModal">{{ $t('admin.addProfessor') }}</AddListButton>
       </div>
     </main>
     
@@ -528,6 +512,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import Breadcrumb from '@/components/Breadcrumb.vue';
+import AddListButton from '@/components/admin/AddListButton.vue';
 
 const { t } = useI18n();
 
