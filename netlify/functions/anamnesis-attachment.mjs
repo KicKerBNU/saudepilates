@@ -1,4 +1,4 @@
-import { getStore } from '@netlify/blobs';
+import { connectLambda, getStore } from '@netlify/blobs';
 
 const PROJECT_ID = process.env.VITE_FIREBASE_PROJECT_ID || 'saudepilates-170df';
 const WEB_API_KEY = process.env.VITE_FIREBASE_API_KEY || '';
@@ -115,6 +115,9 @@ export async function handler(event) {
   }
 
   try {
+    // Classic (Lambda-compatible) functions need this before getStore.
+    connectLambda(event);
+
     const idToken = getBearer(event);
     if (!idToken) return json(401, { error: 'Missing Authorization bearer token' });
     const auth = await verifyIdToken(idToken);
