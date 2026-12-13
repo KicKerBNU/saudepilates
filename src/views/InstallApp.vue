@@ -1,6 +1,7 @@
 <script setup>
 import { useI18n } from 'vue-i18n';
 import SeoHead from '../components/SeoHead.vue';
+import IphoneSafariGuide from '../components/install/IphoneSafariGuide.vue';
 
 const { t } = useI18n();
 
@@ -25,7 +26,8 @@ const platforms = [
 
     <section v-for="platform in platforms" :key="platform.id" class="mt-10 rounded-xl bg-white p-6 shadow-sm border border-gray-100">
       <h2 class="text-xl font-semibold text-gray-900">{{ t(`installApp.${platform.id}Title`) }}</h2>
-      <ol class="mt-4 list-decimal space-y-2 pl-5 text-gray-700 leading-relaxed">
+      <IphoneSafariGuide v-if="platform.id === 'iphone'" />
+      <ol v-else class="mt-4 list-decimal space-y-2 pl-5 text-gray-700 leading-relaxed">
         <li v-for="step in platform.steps" :key="step">{{ t(`installApp.steps.${step}`) }}</li>
       </ol>
     </section>
