@@ -13,31 +13,53 @@ const subscriptionReady = ref(false);
 const authStore = useAuthStore();
 const subscriptionStore = useSubscriptionStore();
 
+const needsSubscriptionCheck = computed(() =>
+  authStore.isAuthenticated &&
+  !!authStore.companyId &&
+  !!authStore.userProfile?.role &&
+  authStore.userProfile.role !== 'admin'
+);
+
+let subscriptionCheckId = 0;
+
 watch(
-  () => [authStore.isAuthenticated, authStore.companyId, authStore.userProfile?.role],
-  async ([authenticated, companyId, role]) => {
-    if (!authenticated || !companyId || role === 'admin' || role === 'reception') {
+  needsSubscriptionCheck,
+  async (shouldCheck) => {
+    const checkId = ++subscriptionCheckId;
+    if (!shouldCheck) {
       subscriptionReady.value = false;
       return;
     }
+    subscriptionReady.value = false;
+    subscriptionStore.$patch({
+      isSubscribed: false,
+      expirationDate: null,
+      subscriptionPlan: null
+    });
     try {
       await subscriptionStore.fetchSubscription();
     } catch (error) {
       console.error('Error checking subscription:', error);
     } finally {
-      subscriptionReady.value = true;
+      if (checkId === subscriptionCheckId) {
+        subscriptionReady.value = true;
+      }
     }
   },
   { immediate: true }
 );
 
+const waitingForSubscription = computed(() =>
+  needsSubscriptionCheck.value && !subscriptionReady.value
+);
+
 const showSubscriptionPayer = computed(() =>
+  needsSubscriptionCheck.value &&
   subscriptionReady.value &&
-  authStore.isAuthenticated &&
-  !authStore.isAdmin &&
-  !authStore.isReception &&
   !subscriptionStore.isValid
 );
+
+const showApp = computed(() => !waitingForSubscription.value && !showSubscriptionPayer.value);
 
 onMounted(() => {
   // Simply set loading to false - no Firebase initialization
@@ -56,13 +78,16 @@ onMounted(() => {
     </div>
     <div v-else>
       <NavBar />
-      <div :class="authStore.isAdmin || authStore.isProfessor ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''">
-        <div v-if="showSubscriptionPayer" class="mx-auto max-w-3xl px-4 pt-6">
+      <div :class="showApp && (authStore.isAdmin || authStore.isProfessor) ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''">
+        <div v-if="waitingForSubscription" class="flex justify-center py-24">
+          <div class="h-12 w-12 animate-spin rounded-full border-b-2 border-indigo-500"></div>
+        </div>
+        <div v-else-if="showSubscriptionPayer" class="mx-auto max-w-lg px-4 py-8">
           <SubscriptionPayerNotice />
         </div>
-        <router-view></router-view>
+        <router-view v-else></router-view>
       </div>
-      <MobileTabBar />
+      <MobileTabBar v-if="showApp" />
       <Toast />
     </div>
     <LeadModal />
