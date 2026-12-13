@@ -25,6 +25,7 @@ export const useAuthStore = defineStore('auth', {
     isAdmin: (state) => state.userProfile?.role === 'admin',
     isProfessor: (state) => state.userProfile?.role === 'professor',
     isStudent: (state) => state.userProfile?.role === 'student',
+    isReception: (state) => state.userProfile?.role === 'reception',
     isAuthenticated: (state) => !!state.user,
     userId: (state) => state.user?.uid,
     companyId: (state) => state.userProfile?.companyId || null,
@@ -201,7 +202,8 @@ export const useAuthStore = defineStore('auth', {
     },
     
     async createUserForCompany(email, password, role, userData) {
-      if (!this.isAdmin) {
+      const receptionCreatingStudent = this.isReception && role === 'student';
+      if (!this.isAdmin && !receptionCreatingStudent) {
         throw new Error('Only administrators can create new users');
       }
       
@@ -349,7 +351,7 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('No company ID found for current user');
       }
       
-      if (!this.isAdmin) {
+      if (!this.isAdmin && !this.isReception) {
         throw new Error('Only admins can update users');
       }
       
@@ -365,6 +367,15 @@ export const useAuthStore = defineStore('auth', {
         
         // Update the user document in Firestore
         const userRef = doc(db, 'users', userId);
+        if (this.isReception) {
+          const existing = await getDoc(userRef);
+          const existingData = existing.data();
+          if (!existing.exists() || existingData?.role !== 'student' || existingData?.companyId !== this.companyId) {
+            throw new Error('Reception can only edit students');
+          }
+          delete dataToUpdate.role;
+          delete dataToUpdate.companyId;
+        }
         await updateDoc(userRef, dataToUpdate);
         
         return { id: userId, ...dataToUpdate };

@@ -46,7 +46,8 @@ import { useI18n } from 'vue-i18n';
 const props = defineProps({
   appointment: { type: Object, required: true },
   open: { type: Boolean, default: false },
-  dropdownStyle: { type: Object, default: () => ({}) }
+  dropdownStyle: { type: Object, default: () => ({}) },
+  allowEvolution: { type: Boolean, default: true }
 });
 
 defineEmits(['register', 'reschedule', 'evolution', 'delete']);
@@ -54,6 +55,7 @@ defineEmits(['register', 'reschedule', 'evolution', 'delete']);
 const { t, locale } = useI18n();
 
 const showEvolution = computed(() => {
+  if (!props.allowEvolution) return false;
   const studentId = props.appointment?.studentId;
   if (!studentId || props.appointment?.experimental) return false;
   return !String(studentId).startsWith('experimental_');

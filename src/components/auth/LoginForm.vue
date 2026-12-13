@@ -85,6 +85,8 @@ const handleLogin = async () => {
     try {
       if (authStore.isAdmin) {
         await router.push({ name: 'AdminDashboard' });
+      } else if (authStore.isReception) {
+        await router.push({ name: 'ReceptionDashboard' });
       } else if (authStore.isProfessor) {
         await router.push({ name: 'ProfessorDashboard' });
       } else if (authStore.isStudent) {
@@ -96,6 +98,7 @@ const handleLogin = async () => {
       error.value = t('auth.navigationError', { message: navError.message });
       // Fallback to direct URL if named route fails
       if (authStore.isAdmin) await router.push('/admin');
+      else if (authStore.isReception) await router.push('/reception');
       else if (authStore.isProfessor) await router.push('/professor');
       else if (authStore.isStudent) await router.push('/student');
       else await router.push('/');

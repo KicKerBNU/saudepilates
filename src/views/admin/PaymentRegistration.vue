@@ -13,7 +13,7 @@
       </div>
 
       <!-- Payment Sub-Navigation -->
-      <PaymentNav />
+      <PaymentNav v-if="!authStore.isReception" />
       
       <div class="bg-white shadow overflow-hidden sm:rounded-lg">
         <div class="px-4 py-4 sm:p-6">
@@ -196,7 +196,7 @@
             <!-- Form Actions -->
             <div class="flex flex-col sm:flex-row sm:justify-end gap-3">
               <router-link
-                to="/admin"
+                :to="authStore.isReception ? '/reception' : '/admin'"
                 class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
               >
                 Cancelar
@@ -727,7 +727,7 @@ const registerPayment = async () => {
     }
     
     showSuccess(t('admin.paymentRegisteredSuccess'));
-    router.push({ path: '/admin' });
+    router.push({ path: authStore.isReception ? '/reception' : '/admin' });
   } catch (error) {
     console.error('Error registering payment:', error);
     window.showErrorToast?.('Erro ao registrar pagamento: ' + error.message);
@@ -744,9 +744,12 @@ const breadcrumbItems = computed(() => {
     let path = '/' + segments.slice(0, index + 1).join('/');
     let name = segment.charAt(0).toUpperCase() + segment.slice(1);
 
-    if (segment === 'payments') {
+    if (segment === 'admin' && authStore.isReception) {
+      name = t('admin.receptionDashboard');
+      path = '/reception';
+    } else if (segment === 'payments') {
       name = t('admin.payments');
-      path = '/admin';
+      path = authStore.isReception ? '/reception' : '/admin';
     } else if (segment === 'new') {
       name = t('admin.newPayment');
     }

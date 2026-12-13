@@ -200,6 +200,7 @@
                             :appointment="appointment"
                             :open="openDropdownId === appointment.id"
                             :dropdown-style="dropdownStyle"
+                            :allow-evolution="authStore.isAdmin"
                             @register="registerPresence"
                             @reschedule="openReschedule"
                             @evolution="openEvolution"
@@ -263,6 +264,7 @@
                             :appointment="appointment"
                             :open="openDropdownId === appointment.id"
                             :dropdown-style="dropdownStyle"
+                            :allow-evolution="authStore.isAdmin"
                             @register="registerPresence"
                             @reschedule="openReschedule"
                             @evolution="openEvolution"
@@ -624,6 +626,9 @@ const breadcrumbItems = computed(() => {
   
   return segments.map((segment, index) => {
     const path = '/' + segments.slice(0, index + 1).join('/');
+    if (segment === 'admin' && authStore.isReception) {
+      return { name: t('admin.receptionDashboard'), path: '/reception' };
+    }
     const name = segment.charAt(0).toUpperCase() + segment.slice(1);
     return { name, path };
   });
@@ -1383,7 +1388,7 @@ const scheduleClass = async () => {
 
 // Initialize
 onMounted(async () => {
-  if (!authStore.isAdmin) {
+  if (!authStore.isAdmin && !authStore.isReception) {
     router.push('/');
     return;
   }

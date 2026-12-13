@@ -334,7 +334,7 @@ export const useScheduleStore = defineStore('schedule', () => {
     const data = classSnap.data();
     const authStore = useAuthStore();
 
-    if (!authStore.isAdmin) {
+    if (!authStore.isAdmin && !authStore.isReception) {
       if (!authStore.isProfessor || data.professorId !== authStore.userId) {
         throw scheduleError('reschedule-not-allowed');
       }

@@ -23,6 +23,8 @@ import PaymentVisualization from '../views/admin/PaymentVisualization.vue'
 import ProfessorPayments from '../views/admin/ProfessorPayments.vue'
 import CompanySettings from '../views/admin/CompanySettings.vue'
 import AdminSchedule from '../views/admin/Schedule.vue'
+import ReceptionDashboard from '../views/reception/Dashboard.vue'
+import ReceptionManagement from '../views/admin/ReceptionManagement.vue'
 import ProfessorMessages from '../views/professor/Messages.vue'
 import Anamnesis from '../views/Anamnesis.vue'
 import NotFound from '../views/NotFound.vue'
@@ -80,7 +82,7 @@ const routes = [
     path: '/admin/students',
     name: 'StudentsManagement',
     component: StudentsManagement,
-    meta: { requiresAuth: true, role: 'admin' }
+    meta: { requiresAuth: true, roles: ['admin', 'reception'] }
   },
   {
     path: '/admin/plans',
@@ -96,7 +98,7 @@ const routes = [
     path: '/admin/payments/new',
     name: 'PaymentRegistration',
     component: PaymentRegistration,
-    meta: { requiresAuth: true, role: 'admin' }
+    meta: { requiresAuth: true, roles: ['admin', 'reception'] }
   },
   {
     path: '/admin/payments/monthly',
@@ -132,7 +134,7 @@ const routes = [
     path: '/admin/schedule',
     name: 'AdminSchedule',
     component: AdminSchedule,
-    meta: { requiresAuth: true, role: 'admin' }
+    meta: { requiresAuth: true, roles: ['admin', 'reception'] }
   },
   {
     path: '/admin/anamnesis',
@@ -145,6 +147,18 @@ const routes = [
     name: 'AdminEvolution',
     component: ProfessorEvolution,
     meta: { requiresAuth: true, role: 'admin' }
+  },
+  {
+    path: '/admin/reception',
+    name: 'ReceptionManagement',
+    component: ReceptionManagement,
+    meta: { requiresAuth: true, role: 'admin' }
+  },
+  {
+    path: '/reception',
+    name: 'ReceptionDashboard',
+    component: ReceptionDashboard,
+    meta: { requiresAuth: true, role: 'reception' }
   },
   {
     path: '/professor',
@@ -235,22 +249,18 @@ router.beforeEach(async (to, from, next) => {
         return;
       }
       
-      // Check role-based access
-      if (to.meta.role) {
-        if (to.meta.role === 'admin' && !authStore.isAdmin) {
-          next({ name: 'Home' });
-          return;
-        }
-        
-        if (to.meta.role === 'professor' && !authStore.isProfessor) {
-          next({ name: 'Home' });
-          return;
-        }
-        
-        if (to.meta.role === 'student' && !authStore.isStudent) {
-          next({ name: 'Home' });
-          return;
-        }
+      const hasRole = (role) => {
+        if (role === 'admin') return authStore.isAdmin;
+        if (role === 'professor') return authStore.isProfessor;
+        if (role === 'student') return authStore.isStudent;
+        if (role === 'reception') return authStore.isReception;
+        return false;
+      };
+
+      const allowedRoles = to.meta.roles || (to.meta.role ? [to.meta.role] : null);
+      if (allowedRoles && !allowedRoles.some(hasRole)) {
+        next({ name: 'Home' });
+        return;
       }
       
       // Check subscription status for admin users
@@ -266,6 +276,20 @@ router.beforeEach(async (to, from, next) => {
           // If subscription is not valid, redirect to subscription payment page
           if (!subscriptionStore.isValid) {
             next({ name: 'SubscriptionPayment' });
+            return;
+          }
+        } catch (error) {
+          console.error('Subscription check error:', error);
+        }
+      }
+
+      if (authStore.isReception && to.name !== 'ReceptionDashboard') {
+        try {
+          const subscriptionModule = await import('../stores/subscription');
+          const subscriptionStore = subscriptionModule.useSubscriptionStore();
+          await subscriptionStore.fetchSubscription();
+          if (!subscriptionStore.isValid) {
+            next({ name: 'ReceptionDashboard' });
             return;
           }
         } catch (error) {

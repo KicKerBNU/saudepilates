@@ -20,7 +20,7 @@ let experimentalBackfillPromise = null;
 
 function startExperimentalBackfill(store) {
   const authStore = useAuthStore();
-  if (!authStore.isAdmin && !authStore.isProfessor) {
+  if (!authStore.isAdmin && !authStore.isProfessor && !authStore.isReception) {
     return Promise.resolve({ created: 0 });
   }
   if (!experimentalBackfillPromise) {
@@ -181,8 +181,7 @@ export const usePaymentsStore = defineStore('payments', {
             where('studentId', '==', studentId),
             orderBy('paymentDate', 'desc')
           );
-        } else if (authStore.isAdmin) {
-          // Admin can see all payments for their company only
+        } else if (authStore.isAdmin || authStore.isReception) {
           paymentsQuery = query(
             collection(db, 'studentPayments'),
             where('companyId', '==', authStore.companyId),
@@ -230,8 +229,7 @@ export const usePaymentsStore = defineStore('payments', {
       const authStore = useAuthStore();
       
       try {
-        // Only admins can add payments
-        if (!authStore.isAdmin) {
+        if (!authStore.isAdmin && !authStore.isReception) {
           throw new Error('Only admins can add payments');
         }
         
@@ -469,8 +467,7 @@ export const usePaymentsStore = defineStore('payments', {
       const authStore = useAuthStore();
       
       try {
-        // Only admins can add professor payments
-        if (!authStore.isAdmin) {
+        if (!authStore.isAdmin && !authStore.isReception) {
           throw new Error('Only admins can add professor payments');
         }
         
@@ -618,7 +615,7 @@ export const usePaymentsStore = defineStore('payments', {
 
     async recordExperimentalClassPayment({ classId, studentId, studentName, professorId, price, classDate }) {
       const authStore = useAuthStore();
-      if (!authStore.isAdmin && !authStore.isProfessor) {
+      if (!authStore.isAdmin && !authStore.isProfessor && !authStore.isReception) {
         throw new Error('Only administrators and professors can record a trial payment');
       }
       if (!authStore.companyId) {
@@ -721,7 +718,7 @@ export const usePaymentsStore = defineStore('payments', {
 
     async markOnDemandClassPaid({ classId, studentId, studentName, professorId, price, classDate }) {
       const authStore = useAuthStore();
-      if (!authStore.isAdmin) {
+      if (!authStore.isAdmin && !authStore.isReception) {
         throw new Error('Only admins can register payments');
       }
       if (!authStore.companyId) {

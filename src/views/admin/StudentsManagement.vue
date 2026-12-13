@@ -195,6 +195,7 @@
                     {{ $t('common.edit') }}
                   </button>
                   <button 
+                    v-if="!authStore.isReception"
                     @click="confirmDeleteStudent(student)"
                     class="w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 border border-transparent text-sm font-medium rounded-md text-red-700 bg-red-100 hover:bg-red-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 cursor-pointer"
                   >
@@ -263,6 +264,7 @@
                 <div class="mt-2 text-sm">
                   <p>Você precisa cadastrar pelo menos um professor antes de adicionar um aluno.</p>
                   <router-link 
+                    v-if="authStore.isAdmin"
                     to="/admin/professors" 
                     class="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
                   >
@@ -282,6 +284,7 @@
                 <div class="mt-2 text-sm">
                   <p>Você precisa cadastrar pelo menos um plano antes de adicionar um aluno.</p>
                   <router-link 
+                    v-if="authStore.isAdmin"
                     to="/admin/plans" 
                     class="mt-2 inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-yellow-600 hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-500"
                   >
@@ -659,6 +662,7 @@
                   <p v-if="payment.paymentPeriod" class="mt-1 text-xs text-gray-400">{{ payment.paymentPeriod }}</p>
                 </div>
                 <button
+                  v-if="!authStore.isReception"
                   @click.stop="confirmDeletePayment(payment)"
                   :disabled="deletingPaymentId === payment.id"
                   class="flex-shrink-0 inline-flex items-center px-2.5 py-1.5 border border-transparent text-xs font-medium rounded text-red-700 bg-red-50 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50"
@@ -770,6 +774,9 @@ const breadcrumbItems = computed(() => {
   
   return segments.map((segment, index) => {
     const path = '/' + segments.slice(0, index + 1).join('/');
+    if (segment === 'admin' && authStore.isReception) {
+      return { name: t('admin.receptionDashboard'), path: '/reception' };
+    }
     const name = segment.charAt(0).toUpperCase() + segment.slice(1);
     return { name, path };
   });
@@ -886,7 +893,7 @@ watch(searchQuery, (newValue) => {
 
 // Lifecycle hooks
 onMounted(async () => {
-  if (!authStore.isAdmin) {
+  if (!authStore.isAdmin && !authStore.isReception) {
     router.push('/login');
     return;
   }
@@ -1084,6 +1091,7 @@ const updateStudent = async () => {
 };
 
 const confirmDeleteStudent = (student) => {
+  if (authStore.isReception) return;
   studentToDelete.value = student;
   showDeleteConfirmModal.value = true;
   error.value = '';
@@ -1096,7 +1104,7 @@ const cancelDelete = () => {
 };
 
 const deleteStudent = async () => {
-  if (!studentToDelete.value) return;
+  if (authStore.isReception || !studentToDelete.value) return;
   
   isDeleting.value = true;
   error.value = '';
@@ -1290,6 +1298,7 @@ const showDeletePaymentConfirm = ref(false);
 const paymentToDelete = ref(null);
 
 const confirmDeletePayment = (payment) => {
+  if (authStore.isReception) return;
   paymentToDelete.value = payment;
   showDeletePaymentConfirm.value = true;
 };
