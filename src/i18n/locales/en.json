@@ -221,7 +221,13 @@
     "invalidEmail": "Invalid email. Check the format.",
     "networkError": "Connection failed. Check your internet.",
     "registerError": "Error creating account: {message}",
-    "navigationError": "Navigation error: {message}"
+    "navigationError": "Navigation error: {message}",
+    "forgotPassword": "Forgot my password",
+    "forgotPasswordTitle": "Forgot my password",
+    "forgotPasswordDescription": "Enter your account email. We will send a link so you can choose a new password.",
+    "sendResetLink": "Send link",
+    "sendingResetLink": "Sending...",
+    "resetLinkSent": "If this email is registered, we will send a link to reset the password. Check your inbox."
   },
   "pricing": {
     "title": "SaúdePilates - Plans and Prices | Pilates Management Software",

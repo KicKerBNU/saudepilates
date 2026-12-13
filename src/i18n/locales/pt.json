@@ -221,7 +221,13 @@
     "invalidEmail": "Email inválido. Verifique o formato.",
     "networkError": "Falha na conexão. Verifique sua internet.",
     "registerError": "Erro ao criar conta: {message}",
-    "navigationError": "Erro de navegação: {message}"
+    "navigationError": "Erro de navegação: {message}",
+    "forgotPassword": "Esqueci minha senha",
+    "forgotPasswordTitle": "Esqueci minha senha",
+    "forgotPasswordDescription": "Informe o e-mail da sua conta. Enviaremos um link para você escolher uma nova senha.",
+    "sendResetLink": "Enviar link",
+    "sendingResetLink": "Enviando...",
+    "resetLinkSent": "Se este e-mail estiver cadastrado, enviaremos um link para redefinir a senha. Verifique a caixa de entrada."
   },
   "pricing": {
     "title": "SaúdePilates - Planos e Preços | Software de Gestão para Pilates",
