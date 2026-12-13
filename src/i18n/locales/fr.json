@@ -146,6 +146,7 @@
       "lead": "Photos et documents du patient (radio, IRM, comptes rendus, etc.).",
       "add": "Ajouter un fichier",
       "uploading": "Envoi…",
+      "limitHint": "Maximum 4 Mo par fichier · images ou PDF",
       "saveFirst": "Enregistrez d’abord l’anamnèse pour activer l’envoi de fichiers.",
       "empty": "Aucune pièce jointe sur cette anamnèse.",
       "view": "Afficher",
@@ -155,7 +156,7 @@
       "loadError": "Impossible de charger les pièces jointes.",
       "uploadError": "Impossible d’envoyer le fichier.",
       "deleteError": "Impossible de supprimer la pièce jointe.",
-      "tooLarge": "Fichier de plus de 4 Mo (limite de la Function Netlify).",
+      "tooLarge": "Fichier de plus de 4 Mo. Réduisez ou compressez le PDF/l’image.",
       "typeNotAllowed": "Utilisez une image (JPG, PNG, WEBP…) ou un PDF."
     }
   },

@@ -146,6 +146,7 @@
       "lead": "Patient photos and documents (X-ray, MRI, medical reports, etc.).",
       "add": "Add file",
       "uploading": "Uploading…",
+      "limitHint": "Max 4 MB per file · images or PDF",
       "saveFirst": "Save the anamnesis first to enable file uploads.",
       "empty": "No attachments on this anamnesis.",
       "view": "View",
@@ -155,7 +156,7 @@
       "loadError": "Could not load attachments.",
       "uploadError": "Could not upload the file.",
       "deleteError": "Could not delete the attachment.",
-      "tooLarge": "File larger than 4 MB (Netlify Function limit).",
+      "tooLarge": "File larger than 4 MB. Shrink or compress the PDF/image.",
       "typeNotAllowed": "Use an image (JPG, PNG, WEBP…) or PDF."
     }
   },

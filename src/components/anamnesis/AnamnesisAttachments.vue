@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
         <h3 class="text-sm font-semibold text-gray-900">{{ t('anamnesis.attachments.title') }}</h3>
         <p class="mt-1 text-sm text-gray-600">{{ t('anamnesis.attachments.lead') }}</p>
       </div>
-      <div>
+      <div class="flex flex-col items-stretch gap-1 sm:items-end">
         <input
           ref="fileInput"
           type="file"
@@ -200,12 +200,15 @@ onBeforeUnmount(() => {
         />
         <button
           type="button"
-          class="inline-flex min-h-10 items-center rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+          class="inline-flex min-h-10 items-center justify-center rounded-md border border-indigo-200 bg-white px-3 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="!canUpload || uploading"
           @click="fileInput?.click()"
         >
           {{ uploading ? t('anamnesis.attachments.uploading') : t('anamnesis.attachments.add') }}
         </button>
+        <p class="text-xs text-gray-500 sm:text-right">
+          {{ t('anamnesis.attachments.limitHint') }}
+        </p>
       </div>
     </div>
 

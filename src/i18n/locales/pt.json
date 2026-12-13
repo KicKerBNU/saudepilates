@@ -146,6 +146,7 @@
       "lead": "Fotos e documentos do paciente (raio-X, ressonância, laudos, etc.).",
       "add": "Adicionar arquivo",
       "uploading": "Enviando…",
+      "limitHint": "Máximo 4 MB por arquivo · imagens ou PDF",
       "saveFirst": "Salve a anamnese primeiro para liberar o envio de arquivos.",
       "empty": "Nenhum anexo nesta anamnese.",
       "view": "Visualizar",
@@ -155,7 +156,7 @@
       "loadError": "Não foi possível carregar os anexos.",
       "uploadError": "Não foi possível enviar o arquivo.",
       "deleteError": "Não foi possível excluir o anexo.",
-      "tooLarge": "Arquivo maior que 4 MB (limite da Function Netlify).",
+      "tooLarge": "Arquivo maior que 4 MB. Reduza o tamanho ou comprima o PDF/imagem.",
       "typeNotAllowed": "Use imagem (JPG, PNG, WEBP…) ou PDF."
     }
   },
