@@ -12,25 +12,43 @@ import { auth, db } from '../firebase/config';
 import { initializeApp } from 'firebase/app';
 import { firebaseConfig } from '../firebase/config';
 
+const PROXY_COMPANY_KEY = 'proxiedCompanyId';
+
+function readProxiedCompanyId() {
+  try {
+    return sessionStorage.getItem(PROXY_COMPANY_KEY);
+  } catch {
+    return null;
+  }
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null,
     userProfile: null,
     companyInfo: null,
+    proxiedCompanyId: readProxiedCompanyId(),
     loading: false,
     error: null
   }),
   
   getters: {
-    isAdmin: (state) => state.userProfile?.role === 'admin',
+    isSuperAdmin: (state) => state.userProfile?.superAdmin === true,
+    isAdmin: (state) => {
+      if (state.userProfile?.superAdmin === true) {
+        return !!state.proxiedCompanyId;
+      }
+      return state.userProfile?.role === 'admin';
+    },
     isProfessor: (state) => state.userProfile?.role === 'professor',
     isStudent: (state) => state.userProfile?.role === 'student',
     isReception: (state) => state.userProfile?.role === 'reception',
     isAuthenticated: (state) => !!state.user,
     userId: (state) => state.user?.uid,
-    companyId: (state) => state.userProfile?.companyId || null,
+    companyId: (state) => state.proxiedCompanyId || state.userProfile?.companyId || null,
     companyName: (state) => state.companyInfo?.name || null,
-    companyLanguage: (state) => state.companyInfo?.language || 'pt' // Default to Portuguese
+    companyLanguage: (state) => state.companyInfo?.language || 'pt',
+    isProxying: (state) => !!(state.userProfile?.superAdmin && state.proxiedCompanyId)
   },
   
   actions: {
@@ -110,9 +128,11 @@ export const useAuthStore = defineStore('auth', {
     
     async logout() {
       try {
+        await this.exitCompany({ silent: true });
         await signOut(auth);
         this.user = null;
         this.userProfile = null;
+        this.companyInfo = null;
       } catch (error) {
         this.error = error.message;
         throw error;
@@ -148,9 +168,13 @@ export const useAuthStore = defineStore('auth', {
           };
 
           this.userProfile = userProfile;
-          
-          // If the user has a companyId, fetch company information
-          if (data.companyId) {
+
+          if (this.proxiedCompanyId && userProfile.superAdmin === true) {
+            await this.fetchCompanyInfo(this.proxiedCompanyId);
+          } else if (this.proxiedCompanyId && userProfile.superAdmin !== true) {
+            this.clearProxySession();
+            if (data.companyId) await this.fetchCompanyInfo(data.companyId);
+          } else if (data.companyId) {
             await this.fetchCompanyInfo(data.companyId);
           }
         } else {
@@ -207,7 +231,7 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('Only administrators can create new users');
       }
       
-      if (!this.userProfile.companyId) {
+      if (!this.companyId) {
         throw new Error('Admin must belong to a company to add users');
       }
       
@@ -219,6 +243,8 @@ export const useAuthStore = defineStore('auth', {
         const adminUser = { ...this.user };
         const adminProfile = { ...this.userProfile };
         const adminCompanyInfo = { ...this.companyInfo };
+        const effectiveCompanyId = this.companyId;
+        const savedProxy = this.proxiedCompanyId;
         
         // Create a secondary app with a unique name using a timestamp
         const uniqueAppName = `secondary-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
@@ -239,11 +265,11 @@ export const useAuthStore = defineStore('auth', {
         const userCredential = await createUserWithEmailAndPassword(secondaryAuth, email, password);
         const newUser = userCredential.user;
         
-        // Create user profile with the admin's company ID
+        // Create user profile with the effective company ID (supports super-admin proxy)
         const userProfile = {
           email: newUser.email,
           role,
-          companyId: adminProfile.companyId,
+          companyId: effectiveCompanyId,
           createdAt: new Date().toISOString(),
           ...userData
         };
@@ -257,6 +283,7 @@ export const useAuthStore = defineStore('auth', {
         this.user = adminUser;
         this.userProfile = adminProfile;
         this.companyInfo = adminCompanyInfo;
+        this.proxiedCompanyId = savedProxy;
         
         return newUser;
       } catch (error) {
@@ -305,26 +332,147 @@ export const useAuthStore = defineStore('auth', {
       this._initialized = false;
     },
     
-    async getUsersByCompany(role = null) {
-      if (!this.userProfile?.companyId) {
+    clearProxySession() {
+      this.proxiedCompanyId = null;
+      try {
+        sessionStorage.removeItem(PROXY_COMPANY_KEY);
+      } catch {
+        /* ignore */
+      }
+    },
 
+    async writeSuperAdminAudit(action, companyId) {
+      try {
+        await addDoc(collection(db, 'superAdminAudit'), {
+          action,
+          companyId: companyId || null,
+          userId: this.userId,
+          email: this.user?.email || this.userProfile?.email || null,
+          createdAt: new Date().toISOString()
+        });
+      } catch (error) {
+        console.error('Super admin audit error:', error);
+      }
+    },
+
+    async enterCompany(companyId) {
+      if (!this.isSuperAdmin) {
+        throw new Error('Only super admins can enter a company');
+      }
+      const id = String(companyId || '').trim();
+      if (!id) throw new Error('Company ID is required');
+
+      await this.fetchCompanyInfo(id);
+      if (!this.companyInfo) {
+        throw new Error('Company not found');
+      }
+
+      this.proxiedCompanyId = id;
+      try {
+        sessionStorage.setItem(PROXY_COMPANY_KEY, id);
+      } catch {
+        /* ignore */
+      }
+      await this.writeSuperAdminAudit('enter_company', id);
+      return this.companyInfo;
+    },
+
+    async exitCompany({ silent = false } = {}) {
+      const previous = this.proxiedCompanyId;
+      this.clearProxySession();
+      if (previous && !silent) {
+        await this.writeSuperAdminAudit('exit_company', previous);
+      }
+      if (this.userProfile?.companyId) {
+        await this.fetchCompanyInfo(this.userProfile.companyId);
+      } else {
+        this.companyInfo = null;
+      }
+    },
+
+    async listCompanies() {
+      if (!this.isSuperAdmin) {
+        throw new Error('Only super admins can list companies');
+      }
+      const snapshot = await getDocs(collection(db, 'companies'));
+      return snapshot.docs
+        .map((item) => ({ id: item.id, ...item.data() }))
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt'));
+    },
+
+    async listSuperAdmins() {
+      if (!this.isSuperAdmin) {
+        throw new Error('Only super admins can list operators');
+      }
+      const q = query(collection(db, 'users'), where('superAdmin', '==', true));
+      const snapshot = await getDocs(q);
+      return snapshot.docs
+        .map((item) => ({ id: item.id, ...item.data() }))
+        .sort((a, b) => String(a.email || '').localeCompare(String(b.email || ''), 'pt'));
+    },
+
+    async grantSuperAdmin(email) {
+      if (!this.isSuperAdmin) {
+        throw new Error('Only super admins can grant access');
+      }
+      const raw = String(email || '').trim();
+      const address = raw.toLowerCase();
+      if (!address) throw new Error('Email is required');
+
+      let target = null;
+      for (const candidate of new Set([address, raw])) {
+        const snapshot = await getDocs(query(collection(db, 'users'), where('email', '==', candidate)));
+        if (!snapshot.empty) {
+          target = snapshot.docs[0];
+          break;
+        }
+      }
+      if (!target) {
+        throw new Error('User not found');
+      }
+      await updateDoc(doc(db, 'users', target.id), {
+        superAdmin: true,
+        updatedAt: new Date().toISOString()
+      });
+      await this.writeSuperAdminAudit('grant_super_admin', null);
+      return { id: target.id, ...target.data(), superAdmin: true };
+    },
+
+    async revokeSuperAdmin(userId) {
+      if (!this.isSuperAdmin) {
+        throw new Error('Only super admins can revoke access');
+      }
+      if (userId === this.userId) {
+        throw new Error('Cannot revoke your own access');
+      }
+      const operators = await this.listSuperAdmins();
+      if (operators.length <= 1) {
+        throw new Error('Cannot remove the last super admin');
+      }
+      await updateDoc(doc(db, 'users', userId), {
+        superAdmin: false,
+        updatedAt: new Date().toISOString()
+      });
+      await this.writeSuperAdminAudit('revoke_super_admin', null);
+    },
+
+    async getUsersByCompany(role = null) {
+      if (!this.companyId) {
         return [];
       }
       
       try {
         let q;
         if (role) {
-          // Query users with specific role in the company
           q = query(
             collection(db, 'users'), 
-            where('companyId', '==', this.userProfile.companyId),
+            where('companyId', '==', this.companyId),
             where('role', '==', role)
           );
         } else {
-          // Query all users in the company
           q = query(
             collection(db, 'users'), 
-            where('companyId', '==', this.userProfile.companyId)
+            where('companyId', '==', this.companyId)
           );
         }
         
@@ -347,7 +495,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async updateUser(userId, userData) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
       
@@ -406,7 +554,7 @@ export const useAuthStore = defineStore('auth', {
     },
     
     async deleteUser(userId) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 
@@ -430,7 +578,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async reactivateUser(userId) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 
@@ -455,7 +603,7 @@ export const useAuthStore = defineStore('auth', {
 
     // Plans Management
     async getPlans() {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 
@@ -464,7 +612,7 @@ export const useAuthStore = defineStore('auth', {
 
       try {
         const plansRef = collection(db, 'plans');
-        const q = query(plansRef, where('companyId', '==', this.userProfile.companyId));
+        const q = query(plansRef, where('companyId', '==', this.companyId));
         const querySnapshot = await getDocs(q);
 
         return querySnapshot.docs.map(doc => ({
@@ -481,7 +629,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async addPlan(planData) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 
@@ -496,7 +644,7 @@ export const useAuthStore = defineStore('auth', {
         const plansRef = collection(db, 'plans');
         const newPlan = {
           ...planData,
-          companyId: this.userProfile.companyId,
+          companyId: this.companyId,
           createdAt: new Date().toISOString()
         };
 
@@ -515,7 +663,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async updatePlan(planId, planData) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 
@@ -548,7 +696,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async deletePlan(planId) {
-      if (!this.userProfile?.companyId) {
+      if (!this.companyId) {
         throw new Error('No company ID found for current user');
       }
 

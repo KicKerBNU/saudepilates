@@ -7,6 +7,9 @@ import Contact from '../views/Contact.vue'
 import GuideView from '../views/GuideView.vue'
 import SystemInfo from '../views/SystemInfo.vue'
 import InstallApp from '../views/InstallApp.vue'
+import SuperAdminDashboard from '../views/super-admin/Dashboard.vue'
+import SuperAdminUsage from '../views/super-admin/Usage.vue'
+import SuperAdminOperators from '../views/super-admin/Operators.vue'
 import AdminDashboard from '../views/admin/Dashboard.vue'
 import ProfessorsManagement from '../views/admin/ProfessorsManagement.vue'
 import StudentsManagement from '../views/admin/StudentsManagement.vue'
@@ -77,6 +80,24 @@ const routes = [
     path: '/privacy',
     name: 'PrivacyPolicy',
     component: PrivacyPolicy
+  },
+  {
+    path: '/super-admin',
+    name: 'SuperAdminDashboard',
+    component: SuperAdminDashboard,
+    meta: { requiresAuth: true, superAdmin: true }
+  },
+  {
+    path: '/super-admin/usage',
+    name: 'SuperAdminUsage',
+    component: SuperAdminUsage,
+    meta: { requiresAuth: true, superAdmin: true }
+  },
+  {
+    path: '/super-admin/operators',
+    name: 'SuperAdminOperators',
+    component: SuperAdminOperators,
+    meta: { requiresAuth: true, superAdmin: true }
   },
   {
     path: '/admin',
@@ -261,6 +282,18 @@ router.beforeEach(async (to, from, next) => {
         return;
       }
       
+      if (to.meta.superAdmin) {
+        if (!authStore.isSuperAdmin) {
+          next({ name: 'Home' });
+          return;
+        }
+        if (authStore.isProxying) {
+          await authStore.exitCompany();
+        }
+        next();
+        return;
+      }
+
       const hasRole = (role) => {
         if (role === 'admin') return authStore.isAdmin;
         if (role === 'professor') return authStore.isProfessor;
@@ -271,12 +304,22 @@ router.beforeEach(async (to, from, next) => {
 
       const allowedRoles = to.meta.roles || (to.meta.role ? [to.meta.role] : null);
       if (allowedRoles && !allowedRoles.some(hasRole)) {
+        if (authStore.isSuperAdmin && !authStore.isProxying && allowedRoles.includes('admin')) {
+          next({ name: 'SuperAdminDashboard' });
+          return;
+        }
         next({ name: 'Home' });
         return;
       }
+
+      // Super admin must choose a company before using admin screens
+      if (authStore.isSuperAdmin && !authStore.isProxying && to.path.startsWith('/admin')) {
+        next({ name: 'SuperAdminDashboard' });
+        return;
+      }
       
-      // Check subscription status for admin users
-      if (authStore.isAdmin && to.name !== 'SubscriptionPayment') {
+      // Check subscription status for admin users (skip while super-admin is proxying)
+      if (authStore.isAdmin && !authStore.isSuperAdmin && to.name !== 'SubscriptionPayment') {
         try {
           // Import subscription store
           const subscriptionModule = await import('../stores/subscription');

@@ -69,6 +69,19 @@
             </button>
             <!-- Dropdown menu -->
             <div v-if="showDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-[9999]">
+              <router-link
+                v-if="authStore.isSuperAdmin"
+                :to="{ name: 'SuperAdminDashboard' }"
+                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+              >
+                <div class="flex items-center">
+                  <svg class="h-4 w-4 mr-2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                  </svg>
+                  {{ $t('nav.superAdminDashboard') }}
+                </div>
+              </router-link>
+
               <!-- Dashboard link based on user role -->
               <router-link 
                 v-if="authStore.isAdmin" 
@@ -239,6 +252,7 @@ const profileImageUrl = computed(() => {
 // Computed property to determine where the home/logo links should go
 const homeOrDashboardLink = computed(() => {
   if (!authStore.isAuthenticated) return '/';
+  if (authStore.isSuperAdmin && !authStore.isProxying) return { name: 'SuperAdminDashboard' };
   if (authStore.isAdmin) return { name: 'AdminDashboard' };
   if (authStore.isProfessor) return { name: 'ProfessorDashboard' };
   if (authStore.isStudent) return { name: 'StudentDashboard' };
@@ -247,7 +261,10 @@ const homeOrDashboardLink = computed(() => {
 
 // Check if the current route is a dashboard route
 const isDashboardActive = computed(() => {
-  return route.name === 'AdminDashboard' || route.name === 'ProfessorDashboard' || route.name === 'StudentDashboard';
+  return route.name === 'AdminDashboard'
+    || route.name === 'SuperAdminDashboard'
+    || route.name === 'ProfessorDashboard'
+    || route.name === 'StudentDashboard';
 });
 </script>
 

@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue';
 import NavBar from './components/NavBar.vue';
 import MobileTabBar from './components/MobileTabBar.vue';
 import SubscriptionPayerNotice from './components/SubscriptionPayerNotice.vue';
+import ProxyBanner from './components/ProxyBanner.vue';
 import { useAuthStore } from './stores/auth';
 import { useSubscriptionStore } from './stores/subscription';
 import Toast from './components/Toast.vue';
@@ -15,6 +16,7 @@ const subscriptionStore = useSubscriptionStore();
 
 const needsSubscriptionCheck = computed(() =>
   authStore.isAuthenticated &&
+  !authStore.isSuperAdmin &&
   !!authStore.companyId &&
   !!authStore.userProfile?.role &&
   authStore.userProfile.role !== 'admin'
@@ -78,6 +80,7 @@ onMounted(() => {
     </div>
     <div v-else>
       <NavBar />
+      <ProxyBanner />
       <div :class="showApp && (authStore.isAdmin || authStore.isProfessor) ? 'pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0' : ''">
         <div v-if="waitingForSubscription" class="flex justify-center py-24">
           <div class="h-12 w-12 animate-spin rounded-full border-b-2 border-indigo-500"></div>

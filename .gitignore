@@ -28,6 +28,9 @@ dist-ssr
 .env*
 !.env.example
 
+# Super-admin / ops security notes (local only)
+docs/SUPER-ADMIN.md
+
 # Firebase client config (download from Firebase Console — never commit real keys)
 ios/SaudePilates/GoogleService-Info.plist
 android/app/google-services.json

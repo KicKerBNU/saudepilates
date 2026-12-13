@@ -157,7 +157,9 @@ const handleLogin = async () => {
     
     // Redirect based on role - using route names instead of paths
     try {
-      if (authStore.isAdmin) {
+      if (authStore.isSuperAdmin) {
+        await router.push({ name: 'SuperAdminDashboard' });
+      } else if (authStore.isAdmin) {
         await router.push({ name: 'AdminDashboard' });
       } else if (authStore.isReception) {
         await router.push({ name: 'ReceptionDashboard' });
@@ -171,7 +173,8 @@ const handleLogin = async () => {
     } catch (navError) {
       error.value = t('auth.navigationError', { message: navError.message });
       // Fallback to direct URL if named route fails
-      if (authStore.isAdmin) await router.push('/admin');
+      if (authStore.isSuperAdmin) await router.push('/super-admin');
+      else if (authStore.isAdmin) await router.push('/admin');
       else if (authStore.isReception) await router.push('/reception');
       else if (authStore.isProfessor) await router.push('/professor');
       else if (authStore.isStudent) await router.push('/student');
