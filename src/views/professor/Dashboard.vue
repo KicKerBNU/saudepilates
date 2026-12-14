@@ -533,9 +533,9 @@ const fetchStudents = async () => {
   isLoadingStudents.value = true;
   try {
     const fetchedStudents = await studentsStore.fetchStudents();
-    students.value = fetchedStudents.filter(student => 
-      student.professorId === authStore.userId || 
-      !student.professorId ||
+    // Store already scopes by companyId; only keep assigned + on-demand/rotation.
+    students.value = fetchedStudents.filter(student =>
+      student.professorId === authStore.userId ||
       student.professorId === 'rotation'
     );
     totalStudents.value = students.value.length;

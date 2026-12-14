@@ -77,13 +77,20 @@ export const useStudentsStore = defineStore('students', {
         });
     },
     
-    // Fetch all plans from database
+    // Fetch plans for the current company only
     async fetchStudentPlans() {
       this.loading = true;
       this.error = null;
+      const authStore = useAuthStore();
       
       try {
-        const plansQuery = query(collection(db, 'plans'));
+        const companyId = authStore.companyId || authStore.userProfile?.companyId;
+        if (!companyId) return [];
+
+        const plansQuery = query(
+          collection(db, 'plans'),
+          where('companyId', '==', companyId)
+        );
         const snapshot = await getDocs(plansQuery);
         
         const plans = snapshot.docs.map(doc => ({
@@ -106,12 +113,19 @@ export const useStudentsStore = defineStore('students', {
       const authStore = useAuthStore();
       
       try {
+        const companyId = authStore.companyId || authStore.userProfile?.companyId;
+        if (!companyId) {
+          this.students = [];
+          return [];
+        }
+
         let students;
         
         if (authStore.isAdmin) {
           const snapshot = await getDocs(query(
             collection(db, 'users'),
-            where('role', '==', 'student')
+            where('role', '==', 'student'),
+            where('companyId', '==', companyId)
           ));
           students = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         } else if (authStore.isProfessor) {
@@ -119,11 +133,13 @@ export const useStudentsStore = defineStore('students', {
             getDocs(query(
               collection(db, 'users'),
               where('role', '==', 'student'),
+              where('companyId', '==', companyId),
               where('professorId', '==', authStore.userId)
             )),
             getDocs(query(
               collection(db, 'users'),
               where('role', '==', 'student'),
+              where('companyId', '==', companyId),
               where('professorId', '==', 'rotation')
             ))
           ]);
