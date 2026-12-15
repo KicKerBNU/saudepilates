@@ -26,7 +26,8 @@ const filteredCompanies = computed(() => {
   return companies.value.filter((company) => {
     const name = String(company.name || '').toLowerCase();
     const id = String(company.id || '').toLowerCase();
-    return name.includes(q) || id.includes(q);
+    const email = String(company.primaryEmail || '').toLowerCase();
+    return name.includes(q) || id.includes(q) || email.includes(q);
   });
 });
 
@@ -125,6 +126,10 @@ const enterCompany = async () => {
           >
             <div class="min-w-0">
               <p class="truncate text-base font-semibold text-gray-900">{{ company.name || t('superAdmin.unnamedCompany') }}</p>
+              <p class="mt-1 truncate text-sm text-gray-800">
+                <span class="font-medium text-gray-600">{{ t('superAdmin.primaryEmail') }}:</span>
+                {{ company.primaryEmail || t('superAdmin.primaryEmailUnknown') }}
+              </p>
               <p class="truncate text-xs text-gray-500">{{ company.id }}</p>
             </div>
             <button
@@ -147,6 +152,9 @@ const enterCompany = async () => {
           <p class="mt-2 text-sm text-gray-600">{{ t('superAdmin.confirmEnterLead') }}</p>
           <p class="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-center text-lg font-bold text-amber-950">
             {{ pendingCompany.name || pendingCompany.id }}
+          </p>
+          <p v-if="pendingCompany.primaryEmail" class="mt-2 text-center text-sm text-gray-700">
+            {{ pendingCompany.primaryEmail }}
           </p>
           <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <button

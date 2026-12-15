@@ -395,8 +395,57 @@ export const useAuthStore = defineStore('auth', {
         throw new Error('Only super admins can list companies');
       }
       const snapshot = await getDocs(collection(db, 'companies'));
-      return snapshot.docs
-        .map((item) => ({ id: item.id, ...item.data() }))
+      const companies = snapshot.docs.map((item) => ({ id: item.id, ...item.data() }));
+
+      // Resolve primary admin email (company owner, then first company admin).
+      const ownerIds = [...new Set(companies.map((c) => c.ownerId).filter(Boolean))];
+      const ownerEmailById = {};
+      await Promise.all(
+        ownerIds.map(async (ownerId) => {
+          try {
+            const snap = await getDoc(doc(db, 'users', ownerId));
+            if (snap.exists()) {
+              ownerEmailById[ownerId] = snap.data()?.email || null;
+            }
+          } catch (error) {
+            console.warn('Could not load company owner', ownerId, error);
+          }
+        })
+      );
+
+      const missingOwnerCompanyIds = companies
+        .filter((c) => !ownerEmailById[c.ownerId])
+        .map((c) => c.id);
+
+      const fallbackEmailByCompany = {};
+      await Promise.all(
+        missingOwnerCompanyIds.map(async (companyId) => {
+          try {
+            const adminsSnap = await getDocs(
+              query(
+                collection(db, 'users'),
+                where('companyId', '==', companyId),
+                where('role', '==', 'admin')
+              )
+            );
+            const first = adminsSnap.docs
+              .map((d) => d.data())
+              .find((u) => u?.email);
+            if (first?.email) fallbackEmailByCompany[companyId] = first.email;
+          } catch (error) {
+            console.warn('Could not load company admins', companyId, error);
+          }
+        })
+      );
+
+      return companies
+        .map((company) => ({
+          ...company,
+          primaryEmail:
+            ownerEmailById[company.ownerId] ||
+            fallbackEmailByCompany[company.id] ||
+            null
+        }))
         .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt'));
     },
 
