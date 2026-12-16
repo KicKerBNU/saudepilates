@@ -17,7 +17,8 @@ const items = computed(() => [
   { id: 2, question: t('qa.q3Question'), answer: t('qa.q3Answer') },
   { id: 3, question: t('qa.q4Question'), answer: t('qa.q4Answer') },
   { id: 4, question: t('qa.q5Question'), answer: t('qa.q5Answer') },
-  { id: 5, question: t('qa.q6Question'), answer: t('qa.q6Answer') }
+  { id: 5, question: t('qa.q6Question'), answer: t('qa.q6Answer') },
+  { id: 6, question: t('qa.q7Question'), answer: t('qa.q7Answer') }
 ]);
 
 const normalize = (value) =>

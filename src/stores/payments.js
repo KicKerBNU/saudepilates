@@ -716,7 +716,7 @@ export const usePaymentsStore = defineStore('payments', {
       return { studentPaymentId: studentRef.id };
     },
 
-    async markOnDemandClassPaid({ classId, studentId, studentName, professorId, price, classDate }) {
+    async markOnDemandClassPaid({ classId, studentId, studentName, professorId, price, classDate, planId = null }) {
       const authStore = useAuthStore();
       if (!authStore.isAdmin && !authStore.isReception) {
         throw new Error('Only admins can register payments');
@@ -755,7 +755,7 @@ export const usePaymentsStore = defineStore('payments', {
       const now = Timestamp.now();
       const paymentTimestamp = Timestamp.fromDate(paymentDate);
 
-      const studentRef = await addDoc(collection(db, 'studentPayments'), {
+      const studentPaymentPayload = {
         finalAmount: amount,
         amount,
         originalAmount: amount,
@@ -773,10 +773,13 @@ export const usePaymentsStore = defineStore('payments', {
         period: 'month',
         createdAt: now,
         createdBy: authStore.userId
-      });
+      };
+      if (planId) studentPaymentPayload.planId = planId;
+
+      const studentRef = await addDoc(collection(db, 'studentPayments'), studentPaymentPayload);
 
       if (professorId && commissionAmount > 0) {
-        await addDoc(collection(db, 'professorPayments'), {
+        const professorPaymentPayload = {
           amount: commissionAmount,
           originalStudentPayment: amount,
           commissionPercent,
@@ -790,7 +793,9 @@ export const usePaymentsStore = defineStore('payments', {
           companyId: authStore.companyId,
           createdAt: now,
           createdBy: authStore.userId
-        });
+        };
+        if (planId) professorPaymentPayload.planId = planId;
+        await addDoc(collection(db, 'professorPayments'), professorPaymentPayload);
       }
 
       return { studentPaymentId: studentRef.id };

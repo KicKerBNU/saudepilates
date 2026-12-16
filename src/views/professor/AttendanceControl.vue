@@ -577,7 +577,7 @@ const markAttendance = async (classId, present) => {
         professorId: classItem.professorId,
         companyId: authStore.companyId || undefined,
         studentName: studentData.name || 'Unknown',
-        studentPlanId: studentData.planId, // Include plan ID for easier debugging
+        studentPlanId: classItem.planId || studentData.planId || null,
         date: dateToFirebaseTimestamp(localDate), // Use our utility function
         present: true,
         updatedAt: Timestamp.now()

@@ -277,6 +277,12 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { usePaymentsStore } from '../../stores/payments';
+import { useStudentPlansStore } from '../../stores/studentPlans';
+import {
+  enrichStudentWithPlans,
+  getStudentMonthlyPlan,
+  studentHasOnDemandPlan
+} from '../../utils/studentPlans';
 import PaymentChart from '../../components/admin/PaymentChart.vue';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import PaymentNav from '@/components/admin/PaymentNav.vue';
@@ -291,6 +297,7 @@ const { showSuccess } = useToast();
 const router = useRouter();
 const authStore = useAuthStore();
 const paymentsStore = usePaymentsStore();
+const studentPlansStore = useStudentPlansStore();
 const route = useRoute();
 
 // Add breadcrumb items
@@ -372,30 +379,37 @@ const fetchData = async () => {
     const students = await authStore.getUsersByCompany('student');
     allStudents.value = students.filter(student => student.isActive !== false);
     
-    // Get all plans
-    const plans = await authStore.getPlans();
+    // Get all plans + enrollments
+    const [plans, enrollments] = await Promise.all([
+      authStore.getPlans(),
+      studentPlansStore.fetchActiveByCompany().catch(() => [])
+    ]);
     const plansMap = {};
     plans.forEach(plan => {
       plansMap[plan.id] = plan;
     });
-    
-    // Attach plan information to students
-    const studentsWithPlans = allStudents.value.map(student => {
-      if (student.planId && plansMap[student.planId]) {
-        const plan = plansMap[student.planId];
-        return {
-          ...student,
-          planTitle: plan.title || t('admin.planNotFound'),
-          planPrice: plan.onDemand ? 0 : (plan.price || 0),
-          onDemand: plan.onDemand === true,
-          studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || t('admin.studentWithoutName')
-        };
+    const enrollmentsByStudent = {};
+    for (const enrollment of enrollments) {
+      if (!enrollmentsByStudent[enrollment.studentId]) {
+        enrollmentsByStudent[enrollment.studentId] = [];
       }
+      enrollmentsByStudent[enrollment.studentId].push(enrollment);
+    }
+    
+    // Attach plan information to students (monthly drives expected payment)
+    const studentsWithPlans = allStudents.value.map((student) => {
+      const enriched = enrichStudentWithPlans(
+        student,
+        enrollmentsByStudent[student.id] || [],
+        plansMap
+      );
+      const monthly = getStudentMonthlyPlan(enriched);
       return {
-        ...student,
-        planTitle: t('admin.noPlan'),
-        planPrice: 0,
-        onDemand: false,
+        ...enriched,
+        planTitle: monthly?.title || t('admin.noPlan'),
+        planPrice: monthly ? (Number(monthly.price) || 0) : 0,
+        onDemand: studentHasOnDemandPlan(enriched) && !monthly,
+        hasMonthlyPlan: !!monthly,
         studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim() || t('admin.studentWithoutName')
       };
     });
@@ -504,7 +518,7 @@ const fetchData = async () => {
 
 // Calculate expected payments for all students
 const calculateExpectedPayments = () => {
-  expectedPayments.value = allStudents.value.filter(student => !student.onDemand).map(student => ({
+  expectedPayments.value = allStudents.value.filter(student => student.hasMonthlyPlan).map(student => ({
     studentId: student.id,
     studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim(),
     planTitle: student.planTitle || t('admin.noPlan'),
@@ -605,11 +619,15 @@ const filteredPayments = computed(() => {
 
 // Compute students who haven't made a payment this month
 const studentsWithoutPayments = computed(() => {
-  const studentsWithPayments = new Set(allPayments.value.map(payment => payment.studentId));
+  const studentsWithMonthlyPayments = new Set(
+    allPayments.value
+      .filter((payment) => payment.onDemand !== true && payment.experimental !== true)
+      .map((payment) => payment.studentId)
+  );
 
   return allStudents.value.filter(student =>
-    !student.onDemand &&
-    !studentsWithPayments.has(student.id) &&
+    student.hasMonthlyPlan &&
+    !studentsWithMonthlyPayments.has(student.id) &&
     student.planPrice > 0
   ).map(student => ({
     ...student,

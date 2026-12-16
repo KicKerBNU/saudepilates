@@ -56,26 +56,33 @@
                   </div>
                   
                   <div>
-                    <p class="text-sm font-medium text-gray-500">Plano atual</p>
-                    <p class="mt-1 text-sm text-gray-900">
-                      <span v-if="selectedStudent.plan && isOnDemandStudent">{{ selectedStudent.plan.title }} ({{ currency }} {{ formatCurrency(selectedStudent.plan.price) }}/{{ $t('admin.perClass') }})</span>
-                      <span v-else-if="selectedStudent.plan">{{ selectedStudent.plan.title }} ({{ currency }} {{ formatCurrency(selectedStudent.plan.price) }}/{{ $t('admin.month') }})</span>
-                      <span v-else class="text-yellow-600">Sem plano definido</span>
-                    </p>
+                    <p class="text-sm font-medium text-gray-500">{{ $t('admin.studentPlansLabel') }}</p>
+                    <div data-testid="student-plans" class="mt-1 text-sm text-gray-900 space-y-1">
+                      <p v-if="selectedMonthlyPlan">
+                        {{ $t('admin.monthlyPlanShort') }}: {{ selectedMonthlyPlan.title }}
+                        ({{ currency }} {{ formatCurrency(selectedMonthlyPlan.price) }}/{{ $t('admin.month') }})
+                      </p>
+                      <p v-for="plan in selectedOnDemandPlans" :key="plan.id">
+                        {{ $t('admin.onDemand') }}: {{ plan.title }}
+                        ({{ currency }} {{ formatCurrency(plan.price) }}/{{ $t('admin.perClass') }})
+                      </p>
+                      <p v-if="!selectedMonthlyPlan && !selectedOnDemandPlans.length" class="text-yellow-600">Sem plano definido</p>
+                    </div>
                   </div>
                   
                   <div>
                     <p class="text-sm font-medium text-gray-500">Professor</p>
                     <p class="mt-1 text-sm text-gray-900">
-                      <span v-if="isOnDemandStudent">{{ $t('admin.professorChosenPerClass') }}</span>
+                      <span v-if="hasOnDemandPlans && !hasMonthlyPlan">{{ $t('admin.professorChosenPerClass') }}</span>
                       <span v-else-if="professorName">{{ professorName }}</span>
+                      <span v-else-if="hasOnDemandPlans">{{ $t('admin.professorChosenPerClass') }}</span>
                       <span v-else class="text-yellow-600">Sem professor designado</span>
                     </p>
                   </div>
                 </div>
               </div>
 
-              <div v-if="isOnDemandStudent" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+              <div v-if="hasOnDemandPlans" data-testid="unpaid-classes" class="border border-gray-200 rounded-lg p-4 sm:p-6">
                 <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-4">{{ $t('admin.unpaidClasses') }}</h3>
                 <p v-if="loadingUnpaidClasses" class="text-sm text-gray-500">{{ $t('common.loading') }}</p>
                 <p v-else-if="unpaidClasses.length === 0" class="text-sm text-gray-500">{{ $t('admin.noUnpaidClasses') }}</p>
@@ -83,12 +90,13 @@
                   <li v-for="classItem in unpaidClasses" :key="classItem.id" class="py-3 flex items-center justify-between gap-3">
                     <div class="min-w-0">
                       <p class="text-sm font-medium text-gray-900">{{ formatClassDate(classItem.date) }} <span v-if="classItem.startTime" class="text-gray-500">· {{ classItem.startTime }}</span></p>
-                      <p class="text-sm text-gray-500">{{ classItem.professorName }}</p>
+                      <p class="text-sm text-gray-500">{{ classItem.planTitle ? `${classItem.planTitle} · ` : '' }}{{ classItem.professorName }}</p>
                     </div>
                     <div class="flex items-center gap-3">
                       <span class="text-sm font-medium text-gray-900">{{ currency }} {{ formatCurrency(classItem.price) }}</span>
                       <button
                         type="button"
+                        data-testid="mark-class-paid"
                         @click="markClassPaid(classItem)"
                         :disabled="payingClassId === classItem.id || classItem.price <= 0"
                         class="inline-flex items-center rounded-md border border-transparent bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 disabled:bg-indigo-400 disabled:cursor-not-allowed"
@@ -100,7 +108,7 @@
                 </ul>
               </div>
 
-              <div v-if="isOnDemandStudent" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+              <div v-if="hasOnDemandPlans" class="border border-gray-200 rounded-lg p-4 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                   <h3 class="text-base sm:text-lg font-medium text-gray-900">{{ $t('admin.paymentHistory') }}</h3>
                   <p class="text-sm font-medium text-gray-700">
@@ -122,8 +130,12 @@
                 </ul>
               </div>
 
-              <!-- Payment Details Section -->
-              <div v-else-if="selectedStudent && selectedStudent.plan" class="border border-gray-200 rounded-lg p-4 sm:p-6">
+              <!-- Payment Details Section (monthly) -->
+              <div
+                v-if="hasMonthlyPlan && selectedMonthlyPlan"
+                data-testid="monthly-payment-details"
+                class="border border-gray-200 rounded-lg p-4 sm:p-6"
+              >
                 <h3 class="text-base sm:text-lg font-medium text-gray-900 mb-4">Detalhes do Pagamento</h3>
                 
                 <div class="space-y-4">
@@ -161,7 +173,7 @@
                     <div class="space-y-4">
                       <div class="flex justify-between items-center">
                         <span class="text-sm font-medium text-gray-700">{{ $t('admin.originalAmount') }}:</span>
-                        <span class="text-sm font-medium text-gray-900">{{ currency }} {{ formatCurrency(originalAmount) }}</span>
+                        <span data-testid="monthly-original-amount" class="text-sm font-medium text-gray-900">{{ currency }} {{ formatCurrency(originalAmount) }}</span>
                       </div>
                       
                       <div v-if="discount > 0" class="flex justify-between items-center">
@@ -202,7 +214,7 @@
                 Cancelar
               </router-link>
               <button
-                v-if="!isOnDemandStudent"
+                v-if="hasMonthlyPlan"
                 type="submit"
                 :disabled="loading || !canSubmit"
                 class="w-full sm:w-auto inline-flex items-center justify-center rounded-md border border-transparent bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:bg-indigo-400 disabled:cursor-not-allowed"
@@ -229,9 +241,17 @@ import { useStudentsStore } from '../../stores/students';
 import { useProfessorsStore } from '../../stores/professors';
 import { usePaymentsStore } from '../../stores/payments';
 import { useAuthStore } from '../../stores/auth';
+import { useStudentPlansStore } from '../../stores/studentPlans';
 import { collection, query, where, getDocs, getDoc, doc } from 'firebase/firestore';
 import { db } from '../../firebase/config';
 import { firebaseTimestampToLocalDate } from '../../utils/dateUtils';
+import {
+  enrichStudentWithPlans,
+  getStudentMonthlyPlan,
+  getStudentOnDemandPlans,
+  studentHasMonthlyPlan,
+  studentHasOnDemandPlan
+} from '../../utils/studentPlans';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import PaymentNav from '@/components/admin/PaymentNav.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
@@ -243,6 +263,7 @@ const route = useRoute();
 const studentsStore = useStudentsStore();
 const professorsStore = useProfessorsStore();
 const paymentsStore = usePaymentsStore();
+const studentPlansStore = useStudentPlansStore();
 const authStore = useAuthStore();
 const { currency, formatCurrency } = useCompanyCurrency();
 const { showSuccess } = useToast();
@@ -250,6 +271,7 @@ const { showSuccess } = useToast();
 // State
 const loading = ref(false);
 const students = ref([]);
+const companyPlans = ref([]);
 const professors = ref([]);
 const currentMonthPayments = ref([]);
 const selectedStudentId = ref('');
@@ -263,7 +285,12 @@ const paymentHistoryTotal = computed(() => paymentHistory.value.reduce((total, p
 }, 0));
 const payingClassId = ref(null);
 
-const isOnDemandStudent = computed(() => selectedStudent.value?.plan?.onDemand === true);
+const selectedMonthlyPlan = computed(() => getStudentMonthlyPlan(selectedStudent.value));
+const selectedOnDemandPlans = computed(() => getStudentOnDemandPlans(selectedStudent.value));
+const hasMonthlyPlan = computed(() => studentHasMonthlyPlan(selectedStudent.value));
+const hasOnDemandPlans = computed(() => studentHasOnDemandPlan(selectedStudent.value));
+// Legacy alias used nowhere after template update; keep for safety in scripts
+const isOnDemandStudent = computed(() => hasOnDemandPlans.value && !hasMonthlyPlan.value);
 
 // Payment data
 const paymentData = ref({
@@ -282,15 +309,16 @@ const paymentData = ref({
 
 // Computed properties
 const originalAmount = computed(() => {
-  if (!selectedStudent.value || !selectedStudent.value.plan) return 0;
-  return selectedStudent.value.plan.price * paymentData.value.periodMonths;
+  const plan = selectedMonthlyPlan.value;
+  if (!plan) return 0;
+  return (Number(plan.price) || 0) * paymentData.value.periodMonths;
 });
 
 const discount = computed(() => {
-  if (!selectedStudent.value || !selectedStudent.value.plan) return 0;
+  const plan = selectedMonthlyPlan.value;
+  if (!plan) return 0;
   
   // Get discount based on the payment period
-  const plan = selectedStudent.value.plan;
   switch (parseInt(paymentData.value.periodMonths)) {
     case 3: return plan.discountQuarterly || 0;
     case 6: return plan.discountSemiannual || 0;
@@ -337,9 +365,10 @@ const commissionAmount = computed(() => {
 });
 
 const canSubmit = computed(() => {
-  return selectedStudent.value && 
-         selectedStudent.value.plan && 
-         paymentData.value.paymentDate && 
+  return selectedStudent.value &&
+         hasMonthlyPlan.value &&
+         selectedMonthlyPlan.value &&
+         paymentData.value.paymentDate &&
          finalAmount.value > 0;
 });
 
@@ -348,9 +377,10 @@ const availableStudents = computed(() => {
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
 
-  const paidStudentIds = new Set(
+  const paidMonthlyStudentIds = new Set(
     currentMonthPayments.value
       .filter(p => {
+        if (p.onDemand === true || p.experimental === true) return false;
         const d = new Date(p.paymentDate);
         return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
       })
@@ -358,7 +388,13 @@ const availableStudents = computed(() => {
   );
 
   return students.value
-    .filter(s => s.plan?.onDemand === true || !paidStudentIds.has(s.id))
+    .filter((s) => {
+      const hasOd = studentHasOnDemandPlan(s);
+      const hasMonthly = studentHasMonthlyPlan(s);
+      if (hasOd) return true;
+      if (hasMonthly) return !paidMonthlyStudentIds.has(s.id);
+      return false;
+    })
     .sort((a, b) => {
       const nameA = (a.name || `${a.firstName || ''} ${a.lastName || ''}`).toLowerCase();
       const nameB = (b.name || `${b.firstName || ''} ${b.lastName || ''}`).toLowerCase();
@@ -391,37 +427,31 @@ const fetchStudents = async () => {
     const snapshot = await getDocs(studentsQuery);
     
     
-    // Map the documents to our data structure
-    const fetchedStudents = snapshot.docs.map(doc => {
-      const data = doc.data();
+    const fetchedStudents = snapshot.docs.map((studentDoc) => {
+      const data = studentDoc.data();
       return {
-        id: doc.id,
+        id: studentDoc.id,
         ...data,
       };
-    });
-    
-    // Filter active students
-    students.value = fetchedStudents.filter(student => student.isActive !== false);
-    
-    // For each student with a plan, fetch the plan details
-    const studentsWithPlans = await Promise.all(students.value.map(async (student) => {
-      if (student.planId) {
-        try {
-          const planDoc = await getDoc(doc(db, 'plans', student.planId));
-          if (planDoc.exists()) {
-            return {
-              ...student,
-              plan: { id: planDoc.id, ...planDoc.data() }
-            };
-          }
-        } catch (err) {
-          console.error(`Error fetching plan for student ${student.id}:`, err);
-        }
+    }).filter((student) => student.isActive !== false);
+
+    const [plans, enrollments] = await Promise.all([
+      authStore.getPlans(),
+      studentPlansStore.fetchActiveByCompany().catch(() => [])
+    ]);
+    companyPlans.value = plans;
+    const plansMap = Object.fromEntries(plans.map((plan) => [plan.id, plan]));
+    const enrollmentsByStudent = {};
+    for (const enrollment of enrollments) {
+      if (!enrollmentsByStudent[enrollment.studentId]) {
+        enrollmentsByStudent[enrollment.studentId] = [];
       }
-      return student;
-    }));
-    
-    students.value = studentsWithPlans;
+      enrollmentsByStudent[enrollment.studentId].push(enrollment);
+    }
+
+    students.value = fetchedStudents.map((student) =>
+      enrichStudentWithPlans(student, enrollmentsByStudent[student.id] || [], plansMap)
+    );
   } catch (error) {
     console.error('Error in fetchStudents:', error);
     students.value = [];
@@ -490,7 +520,7 @@ const loadStudentDetails = async () => {
       // Update payment data with student info
       paymentData.value.studentId = localStudent.id;
       paymentData.value.professorId = localStudent.professorId || '';
-      paymentData.value.planId = localStudent.planId || '';
+      paymentData.value.planId = getStudentMonthlyPlan(localStudent)?.id || localStudent.planId || '';
       
       // Get professor details if assigned
       if (localStudent.professorId) {
@@ -538,7 +568,7 @@ const loadStudentDetails = async () => {
     // Update payment data with student info
     paymentData.value.studentId = studentData.id;
     paymentData.value.professorId = studentData.professorId || '';
-    paymentData.value.planId = studentData.planId || '';
+    paymentData.value.planId = getStudentMonthlyPlan(selectedStudent.value)?.id || studentData.planId || '';
     
     // Get professor details if assigned
     if (studentData.professorId) {
@@ -615,7 +645,7 @@ const professorLabel = (professorId) => {
 const loadUnpaidClasses = async (student) => {
   unpaidClasses.value = [];
   paymentHistory.value = [];
-  if (!student?.id || student.plan?.onDemand !== true) return;
+  if (!student?.id || !studentHasOnDemandPlan(student)) return;
 
   loadingUnpaidClasses.value = true;
   try {
@@ -633,26 +663,48 @@ const loadUnpaidClasses = async (student) => {
         .map(paymentDoc => paymentDoc.data().scheduledClassId)
         .filter(Boolean)
     );
-    const price = Number(student.plan.price) || 0;
+
+    const onDemandPlans = getStudentOnDemandPlans(student);
+    const onDemandPlanIds = new Set(onDemandPlans.map((p) => p.id));
+    const fallbackOdPlan = onDemandPlans[0] || (student.plan?.onDemand ? student.plan : null);
+    const plansMap = Object.fromEntries(companyPlans.value.map((p) => [p.id, p]));
 
     unpaidClasses.value = classesSnapshot.docs
-      .filter(classDoc => classDoc.data().present === true && !paidClassIds.has(classDoc.id))
-      .map(classDoc => {
+      .filter((classDoc) => {
         const data = classDoc.data();
+        if (data.present !== true || paidClassIds.has(classDoc.id)) return false;
+        // Prefer classes stamped with an on-demand plan; legacy classes without planId
+        // still count when the student has OD enrollment.
+        if (data.planId) {
+          const plan = plansMap[data.planId];
+          if (plan?.onDemand === true) return true;
+          if (onDemandPlanIds.has(data.planId)) return true;
+          return false;
+        }
+        return true;
+      })
+      .map((classDoc) => {
+        const data = classDoc.data();
+        const plan = (data.planId && plansMap[data.planId])
+          || fallbackOdPlan
+          || null;
         return {
           id: classDoc.id,
           date: firebaseTimestampToLocalDate(data.date),
           startTime: data.startTime || '',
           professorId: data.professorId || null,
           professorName: professorLabel(data.professorId),
-          price
+          planId: plan?.id || data.planId || null,
+          planTitle: plan?.title || '',
+          price: Number(plan?.price) || 0
         };
       })
       .sort((a, b) => a.date - b.date);
 
     paymentHistory.value = paymentsSnapshot.docs
-      .map(paymentDoc => {
+      .map((paymentDoc) => {
         const data = paymentDoc.data();
+        if (data.onDemand !== true && !data.scheduledClassId) return null;
         const rawDate = data.paymentDate;
         const date = typeof rawDate?.toDate === 'function' ? rawDate.toDate() : new Date(rawDate);
         return {
@@ -662,6 +714,7 @@ const loadUnpaidClasses = async (student) => {
           professorName: professorLabel(data.professorId)
         };
       })
+      .filter(Boolean)
       .sort((a, b) => b.date - a.date);
   } catch (error) {
     console.error('Error loading unpaid classes:', error);
@@ -683,7 +736,8 @@ const markClassPaid = async (classItem) => {
       studentName: student.name || `${student.firstName || ''} ${student.lastName || ''}`.trim(),
       professorId: classItem.professorId,
       price: classItem.price,
-      classDate: classItem.date
+      classDate: classItem.date,
+      planId: classItem.planId || null
     });
     await loadUnpaidClasses(student);
     showSuccess(t('admin.paymentRegisteredSuccess'));
@@ -696,13 +750,15 @@ const markClassPaid = async (classItem) => {
 };
 
 const registerPayment = async () => {
-  if (isOnDemandStudent.value || !canSubmit.value) return;
+  if (!hasMonthlyPlan.value || !canSubmit.value) return;
   
   loading.value = true;
   try {
     // Prepare payment data
+    const monthlyPlanId = selectedMonthlyPlan.value?.id || paymentData.value.planId || null;
     const paymentToSave = {
       ...paymentData.value,
+      planId: monthlyPlanId,
       paymentPeriod: getMonthRangeText()
     };
     
@@ -715,7 +771,7 @@ const registerPayment = async () => {
         professorId: selectedStudent.value.professorId,
         studentId: selectedStudent.value.id,
         studentPaymentId: savedStudentPayment.id,
-        planId: selectedStudent.value.planId,
+        planId: monthlyPlanId,
         paymentDate: paymentData.value.paymentDate,
         amount: paymentData.value.commissionAmount,
         commissionPercent: paymentData.value.commissionPercent, // Store the commission percentage

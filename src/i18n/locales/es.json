@@ -410,6 +410,16 @@
     "planOptionMonthly": "{title} - {sessions} sesiones/semana - {price}/mes",
     "planOptionOnDemand": "{title} - {price}/clase",
     "professorChosenPerClass": "El profesor se elige en cada clase.",
+    "studentPlansLabel": "Planes",
+    "monthlyPlanLabel": "Plan mensual",
+    "monthlyPlanShort": "Mensual",
+    "noMonthlyPlan": "Ninguno (solo bajo demanda)",
+    "onDemandPlansLabel": "Planes bajo demanda",
+    "onDemandPlansHint": "Puede seleccionar varios. Cada uno tiene su precio por clase.",
+    "noOnDemandPlans": "No hay planes bajo demanda registrados.",
+    "selectAtLeastOnePlan": "Seleccione al menos un plan (mensual o bajo demanda).",
+    "schedulePlanLabel": "Plan de la clase",
+    "schedulePlanHint": "Elija qué servicio bajo demanda representa esta clase.",
     "attendedClasses": "Clases realizadas: {count}",
     "amountPaid": "Total pagado",
     "unpaidClasses": "Clases por pagar",
@@ -1095,6 +1105,8 @@
     "q5Question": "¿Por qué un alumno mensual no aparece en Registrar pago?",
     "q5Answer": "Los alumnos de plan mensual solo aparecen si aún no tienen un pago registrado en el mes actual. Si el mes ya fue pagado, el alumno sale de la lista hasta el próximo ciclo.\n\nLos alumnos bajo demanda siempre aparecen en la lista; lo que cambia es si hay Clases por pagar.",
     "q6Question": "¿Cómo marco la asistencia de una clase?",
-    "q6Answer": "Abra la Agenda, seleccione la clase del alumno y márquela como Presente. Los profesores también pueden registrar asistencia en el control de frecuencia.\n\nEn planes bajo demanda, esa marca es lo que libera la clase en pagos."
+    "q6Answer": "Abra la Agenda, seleccione la clase del alumno y márquela como Presente. Los profesores también pueden registrar asistencia en el control de frecuencia.\n\nEn planes bajo demanda, esa marca es lo que libera la clase en pagos.",
+    "q7Question": "¿Un alumno puede tener plan mensual y varios planes bajo demanda a la vez?",
+    "q7Answer": "Sí. Al registrar al alumno elige 1 plan mensual (opcional) y tantos planes bajo demanda como necesite (masaje, fisio, etc.).\n\nLa mensualidad usa el precio del plan mensual. Cada clase bajo demanda usa el precio del servicio elegido en la agenda. Marque la clase como presente y registre el pago en Clases por pagar."
   }
 }

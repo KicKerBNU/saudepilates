@@ -410,6 +410,16 @@
     "planOptionMonthly": "{title} - {sessions} sessões/semana - {price}/mês",
     "planOptionOnDemand": "{title} - {price}/aula",
     "professorChosenPerClass": "O professor é escolhido em cada aula.",
+    "studentPlansLabel": "Planos",
+    "monthlyPlanLabel": "Plano mensal",
+    "monthlyPlanShort": "Mensal",
+    "noMonthlyPlan": "Nenhum (somente avulsos)",
+    "onDemandPlansLabel": "Planos avulsos (sob demanda)",
+    "onDemandPlansHint": "Você pode selecionar vários. Cada um tem preço por aula.",
+    "noOnDemandPlans": "Nenhum plano avulso cadastrado.",
+    "selectAtLeastOnePlan": "Selecione pelo menos um plano (mensal ou avulso).",
+    "schedulePlanLabel": "Plano da aula",
+    "schedulePlanHint": "Escolha qual serviço avulso esta aula representa.",
     "attendedClasses": "Aulas realizadas: {count}",
     "amountPaid": "Total pago",
     "unpaidClasses": "Aulas para pagar",
@@ -1093,6 +1103,8 @@
     "q5Question": "Por que um aluno mensal não aparece em Registrar pagamento?",
     "q5Answer": "Alunos de plano mensal só aparecem se ainda não tiverem pagamento registrado no mês atual. Se o pagamento do mês já foi lançado, o aluno some da lista até o próximo ciclo.\n\nAlunos sob demanda sempre aparecem na lista; o que muda é se há Classes a pagar.",
     "q6Question": "Como marcar presença de uma aula?",
-    "q6Answer": "Abra a Agenda, selecione a aula do aluno e marque como Presente. Professores também podem registrar presença no controle de frequência.\n\nPara planos sob demanda, essa marcação é o que libera a aula em pagamentos."
+    "q6Answer": "Abra a Agenda, selecione a aula do aluno e marque como Presente. Professores também podem registrar presença no controle de frequência.\n\nPara planos sob demanda, essa marcação é o que libera a aula em pagamentos.",
+    "q7Question": "Um aluno pode ter plano mensal e vários avulsos ao mesmo tempo?",
+    "q7Answer": "Sim. No cadastro do aluno você escolhe 1 plano mensal (opcional) e quantos planos avulsos quiser (massagem, fisioterapia, etc.).\n\nA mensalidade usa o preço do plano mensal. Cada aula avulsa usa o preço do serviço escolhido na agenda. Marque a aula como presente e registre o pagamento em Classes a pagar."
   }
 }

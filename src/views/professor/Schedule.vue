@@ -96,6 +96,7 @@
             <div 
               v-for="(day, index) in weekDays" 
               :key="index" 
+              data-testid="schedule-day-cell"
               :class="[
                 'min-h-[300px] relative',
                 isDayCollapsed(index) ? 'cursor-pointer p-1' : 'p-3',
@@ -249,6 +250,32 @@
                     {{ student.name }}
                   </option>
                 </select>
+              </div>
+
+              <div v-if="selectedStudentNeedsPlanPicker" class="mb-4">
+                <label for="classPlan" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.schedulePlanLabel') }}</label>
+                <select
+                  id="classPlan"
+                  data-testid="class-plan-select"
+                  v-model="selectedClassPlanId"
+                  required
+                  class="block w-full pl-3 pr-10 py-3 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-lg shadow-sm"
+                >
+                  <option
+                    v-if="selectedStudentMonthlyPlan"
+                    :value="selectedStudentMonthlyPlan.id"
+                  >
+                    {{ selectedStudentMonthlyPlan.title }} ({{ $t('admin.monthlyPlanShort') }})
+                  </option>
+                  <option
+                    v-for="plan in selectedStudentOnDemandPlans"
+                    :key="plan.id"
+                    :value="plan.id"
+                  >
+                    {{ plan.title }} ({{ $t('admin.onDemand') }})
+                  </option>
+                </select>
+                <p v-if="selectedStudentOnDemandPlans.length" class="mt-1 text-xs text-gray-500">{{ $t('admin.schedulePlanHint') }}</p>
               </div>
 
               <!-- Experimental Student Name + Price -->
@@ -425,7 +452,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { Teleport } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -443,6 +470,12 @@ import { useCollapsibleWeekDays } from '../../composables/useCollapsibleWeekDays
 import MobileDayAgenda from '@/components/schedule/MobileDayAgenda.vue';
 import { appointmentScheduleSlot, dropdownStyleForAnchor, groupAppointmentsByTimeSlot } from '../../utils/scheduleSlots';
 import { colorForPlan, planCardStyle } from '../../utils/planColors';
+import {
+  getStudentMonthlyPlan,
+  getStudentOnDemandPlans,
+  isOnDemandPlan,
+  studentHasOnDemandPlan
+} from '../../utils/studentPlans';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import RescheduleClassModal from '@/components/schedule/RescheduleClassModal.vue';
 
@@ -484,9 +517,28 @@ const dropdownStyle = ref({});
 const students = ref([]);
 const companyPlans = ref([]);
 const selectedStudent = ref('');
+const selectedClassPlanId = ref('');
+const isExperimental = ref(false);
+const selectedStudentRecord = computed(() =>
+  students.value.find((item) => item.id === selectedStudent.value) || null
+);
+const selectedStudentOnDemandPlans = computed(() =>
+  getStudentOnDemandPlans(selectedStudentRecord.value)
+);
+const selectedStudentMonthlyPlan = computed(() =>
+  getStudentMonthlyPlan(selectedStudentRecord.value)
+);
+const selectedStudentNeedsPlanPicker = computed(() =>
+  !isExperimental.value && selectedStudentOnDemandPlans.value.length > 0
+);
+const selectedClassPlan = computed(() =>
+  companyPlans.value.find((plan) => plan.id === selectedClassPlanId.value) || null
+);
 const selectedStudentIsOnDemand = computed(() => {
-  const student = students.value.find(item => item.id === selectedStudent.value);
-  return student?.plan?.onDemand === true;
+  if (isOnDemandPlan(selectedClassPlan.value)) return true;
+  const student = selectedStudentRecord.value;
+  if (!student) return false;
+  return studentHasOnDemandPlan(student) && !getStudentMonthlyPlan(student);
 });
 const isPastScheduleDate = computed(() => {
   if (!selectedDate.value) return false;
@@ -501,9 +553,25 @@ const durationPresets = [30, 45, 50, 60, 90];
 const schedulePeriod = ref('once'); // 'once', 'weekly', 'monthly', 'yearly'
 const isSubmitting = ref(false);
 const isCopying = ref(false);
-const isExperimental = ref(false);
 const experimentalStudentName = ref('');
 const experimentalPrice = ref(null);
+
+watch(selectedStudent, (studentId) => {
+  const student = students.value.find((item) => item.id === studentId);
+  if (!student) {
+    selectedClassPlanId.value = '';
+    return;
+  }
+  const onDemand = getStudentOnDemandPlans(student);
+  const monthly = getStudentMonthlyPlan(student);
+  if (onDemand.length >= 1) {
+    selectedClassPlanId.value = onDemand[0].id;
+  } else if (monthly) {
+    selectedClassPlanId.value = monthly.id;
+  } else {
+    selectedClassPlanId.value = student.planId || '';
+  }
+});
 const { isDayCollapsed, toggleDayColumn, weekColumnTemplate } = useCollapsibleWeekDays();
 
 // Weekly calendar calculations
@@ -776,6 +844,10 @@ const formatDate = (dateStr) => {
 
 const planForAppointment = (appointment) => {
   if (!appointment?.studentId || appointment.experimental) return null;
+  if (appointment.planId) {
+    const fromCompany = companyPlans.value.find((plan) => plan.id === appointment.planId);
+    if (fromCompany) return fromCompany;
+  }
   return students.value.find(student => student.id === appointment.studentId)?.plan || null;
 };
 
@@ -841,6 +913,7 @@ const handleEmptySpaceClick = (dateString, event) => {
 const closeScheduleModal = () => {
   showScheduleModal.value = false;
   selectedStudent.value = '';
+  selectedClassPlanId.value = '';
   selectedDate.value = formatDateYYYYMMDD(new Date());
   startTime.value = '';
   duration.value = 60;
@@ -980,7 +1053,10 @@ const markAttendance = async (present) => {
         const studentDoc = await getDoc(doc(db, 'users', classItem.studentId));
         const studentData = studentDoc.exists() ? studentDoc.data() : {};
         studentName = studentData.name || 'Unknown';
-        studentPlanId = studentData.planId;
+        studentPlanId = classItem.planId
+          || selectedAppointment.value?.planId
+          || studentData.planId
+          || null;
       }
       
       const attendanceData = {
@@ -1108,7 +1184,19 @@ const scheduleClass = async () => {
     const [hours, minutes] = startTime.value.split(':').map(Number);
     
     // For experimental classes, force "once"
-    const period = (isExperimental.value || selectedStudentIsOnDemand.value || isPastScheduleDate.value) ? 'once' : schedulePeriod.value;
+    const classUsesOnDemandPlan = isOnDemandPlan(selectedClassPlan.value) || selectedStudentIsOnDemand.value;
+    const period = (isExperimental.value || classUsesOnDemandPlan || isPastScheduleDate.value) ? 'once' : schedulePeriod.value;
+    if (!isExperimental.value && selectedStudentNeedsPlanPicker.value && !selectedClassPlanId.value) {
+      window.showErrorToast?.(t('admin.selectAtLeastOnePlan'));
+      isSubmitting.value = false;
+      return;
+    }
+    const resolvedPlanId = !isExperimental.value
+      ? (selectedClassPlanId.value
+        || selectedStudentMonthlyPlan.value?.id
+        || selectedStudentRecord.value?.planId
+        || null)
+      : null;
     
     // Generate all dates based on the selected period
     const dates = generateScheduleDates(selectedDate.value, period);
@@ -1177,6 +1265,7 @@ const scheduleClass = async () => {
         createdAt: Timestamp.now()
       };
       if (retroactive) classData.retroactive = true;
+      if (resolvedPlanId) classData.planId = resolvedPlanId;
       
       if (isExperimental.value) {
         classData.experimental = true;

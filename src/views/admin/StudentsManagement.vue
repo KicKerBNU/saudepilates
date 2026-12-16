@@ -149,21 +149,41 @@
                     <p class="text-sm text-gray-500">{{ student.email }}</p>
                     <p v-if="student.phone" class="text-sm text-gray-500">{{ student.phone }}</p>
                     <div class="flex flex-wrap items-center gap-2 mt-1">
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
-                        'bg-green-100 text-green-800': student.planId,
-                        'bg-gray-100 text-gray-800': !student.planId
-                      }">
-                        {{ plansList.find(p => p.id === student.planId)?.title || $t('admin.noPlan') }}
+                      <span
+                        v-if="studentPlanSummary(student).monthlyTitle"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800"
+                      >
+                        {{ $t('admin.monthlyPlanShort') }}: {{ studentPlanSummary(student).monthlyTitle }}
                       </span>
-                      <span v-if="isStudentOnDemand(student)" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                        {{ $t('admin.onDemand') }}
+                      <span
+                        v-for="title in studentPlanSummary(student).onDemandTitles"
+                        :key="`${student.id}-${title}`"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+                      >
+                        {{ $t('admin.onDemand') }}: {{ title }}
                       </span>
-                      <span v-else class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium" :class="{
-                        'bg-blue-100 text-blue-800': student.professorId && student.professorId !== ROTATION_VALUE,
-                        'bg-amber-100 text-amber-800': student.professorId === ROTATION_VALUE,
-                        'bg-gray-100 text-gray-800': !student.professorId
-                      }">
+                      <span
+                        v-if="!studentPlanSummary(student).monthlyTitle && !studentPlanSummary(student).onDemandTitles.length"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800"
+                      >
+                        {{ $t('admin.noPlan') }}
+                      </span>
+                      <span
+                        v-if="studentNeedsProfessor(student)"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium"
+                        :class="{
+                          'bg-blue-100 text-blue-800': student.professorId && student.professorId !== ROTATION_VALUE,
+                          'bg-amber-100 text-amber-800': student.professorId === ROTATION_VALUE,
+                          'bg-gray-100 text-gray-800': !student.professorId
+                        }"
+                      >
                         {{ $t('admin.professor') }}: {{ student.professorId === ROTATION_VALUE ? $t('admin.studentRotation') : (professorsList.find(p => p.id === student.professorId)?.name || $t('admin.professorNotAssigned')) }}
+                      </span>
+                      <span
+                        v-else-if="studentHasOnlyOnDemand(student)"
+                        class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800"
+                      >
+                        {{ $t('admin.professorChosenPerClass') }}
                       </span>
                     </div>
                   </div>
@@ -315,23 +335,44 @@
             </div>
 
             <div class="mb-4">
-              <label for="planId" class="block text-sm font-medium text-gray-700 mb-1">Plano *</label>
+              <label for="monthlyPlanId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.monthlyPlanLabel') }}</label>
               <select
-                id="planId"
-                v-model="newStudent.planId"
-                required
+                id="monthlyPlanId"
+                data-testid="monthly-plan-select"
+                v-model="newStudent.monthlyPlanId"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="" disabled>Selecione um plano</option>
-                <option v-for="plan in plansList" :key="plan.id" :value="plan.id">
+                <option value="">{{ $t('admin.noMonthlyPlan') }}</option>
+                <option v-for="plan in monthlyPlansList" :key="plan.id" :value="plan.id">
                   {{ planOptionLabel(plan) }}
                 </option>
               </select>
             </div>
 
-            <p v-if="newStudentIsOnDemand" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+            <div class="mb-4">
+              <p class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.onDemandPlansLabel') }}</p>
+              <p class="mb-2 text-xs text-gray-500">{{ $t('admin.onDemandPlansHint') }}</p>
+              <div data-testid="on-demand-plans" class="max-h-40 space-y-2 overflow-y-auto rounded-md border border-gray-200 p-3">
+                <label
+                  v-for="plan in onDemandPlansList"
+                  :key="plan.id"
+                  class="flex items-start gap-2 text-sm text-gray-700"
+                >
+                  <input
+                    v-model="newStudent.onDemandPlanIds"
+                    type="checkbox"
+                    :value="plan.id"
+                    class="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  >
+                  <span>{{ planOptionLabel(plan) }}</span>
+                </label>
+                <p v-if="onDemandPlansList.length === 0" class="text-sm text-gray-500">{{ $t('admin.noOnDemandPlans') }}</p>
+              </div>
+            </div>
 
-            <div v-else class="mb-4">
+            <p v-if="!newStudent.monthlyPlanId && newStudent.onDemandPlanIds.length" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+
+            <div v-if="newStudent.monthlyPlanId" class="mb-4">
               <label for="professorId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.professor') }} *</label>
               <select
                 id="professorId"
@@ -520,23 +561,44 @@
             </div>
 
             <div class="mb-4">
-              <label for="edit-planId" class="block text-sm font-medium text-gray-700 mb-1">Plano *</label>
+              <label for="edit-monthlyPlanId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.monthlyPlanLabel') }}</label>
               <select
-                id="edit-planId"
-                v-model="editingStudent.planId"
-                required
+                id="edit-monthlyPlanId"
+                data-testid="edit-monthly-plan-select"
+                v-model="editingStudent.monthlyPlanId"
                 class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="" disabled>Selecione um plano</option>
-                <option v-for="plan in plansList" :key="plan.id" :value="plan.id">
+                <option value="">{{ $t('admin.noMonthlyPlan') }}</option>
+                <option v-for="plan in monthlyPlansList" :key="plan.id" :value="plan.id">
                   {{ planOptionLabel(plan) }}
                 </option>
               </select>
             </div>
 
-            <p v-if="editingStudentIsOnDemand" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+            <div class="mb-4">
+              <p class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.onDemandPlansLabel') }}</p>
+              <p class="mb-2 text-xs text-gray-500">{{ $t('admin.onDemandPlansHint') }}</p>
+              <div data-testid="edit-on-demand-plans" class="max-h-40 space-y-2 overflow-y-auto rounded-md border border-gray-200 p-3">
+                <label
+                  v-for="plan in onDemandPlansList"
+                  :key="plan.id"
+                  class="flex items-start gap-2 text-sm text-gray-700"
+                >
+                  <input
+                    v-model="editingStudent.onDemandPlanIds"
+                    type="checkbox"
+                    :value="plan.id"
+                    class="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                  >
+                  <span>{{ planOptionLabel(plan) }}</span>
+                </label>
+                <p v-if="onDemandPlansList.length === 0" class="text-sm text-gray-500">{{ $t('admin.noOnDemandPlans') }}</p>
+              </div>
+            </div>
 
-            <div v-else class="mb-4">
+            <p v-if="!editingStudent.monthlyPlanId && editingStudent.onDemandPlanIds.length" class="mb-4 text-sm text-gray-500">{{ $t('admin.professorChosenPerClass') }}</p>
+
+            <div v-if="editingStudent.monthlyPlanId" class="mb-4">
               <label for="edit-professorId" class="block text-sm font-medium text-gray-700 mb-1">{{ $t('admin.professor') }} *</label>
               <select
                 id="edit-professorId"
@@ -693,10 +755,18 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { usePaymentsStore } from '../../stores/payments';
+import { useStudentPlansStore } from '../../stores/studentPlans';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
 import { useToast } from '@/composables/useToast';
 import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '@/firebase/config';
+import {
+  enrichStudentWithPlans,
+  isOnDemandPlan,
+  resolvePrimaryPlanId,
+  studentHasMonthlyPlan,
+  studentHasOnDemandPlan
+} from '@/utils/studentPlans';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import AddListButton from '@/components/admin/AddListButton.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
@@ -708,6 +778,7 @@ const { showSuccess } = useToast();
 const router = useRouter();
 const authStore = useAuthStore();
 const paymentsStore = usePaymentsStore();
+const studentPlansStore = useStudentPlansStore();
 const route = useRoute();
 
 // Special value for students who work with rotation (multiple professors)
@@ -749,12 +820,35 @@ const studentsList = ref([]);
 const plansList = ref([]);
 
 const planById = (planId) => plansList.value.find(plan => plan.id === planId);
+const plansByIdMap = computed(() =>
+  plansList.value.reduce((acc, plan) => {
+    acc[plan.id] = plan;
+    return acc;
+  }, {})
+);
 
-const isStudentOnDemand = (student) => planById(student?.planId)?.onDemand === true;
+const monthlyPlansList = computed(() => plansList.value.filter((plan) => !isOnDemandPlan(plan)));
+const onDemandPlansList = computed(() => plansList.value.filter((plan) => isOnDemandPlan(plan)));
 
-const newStudentIsOnDemand = computed(() => planById(newStudent.planId)?.onDemand === true);
+const selectedPlanIds = (monthlyPlanId, onDemandPlanIds) =>
+  [monthlyPlanId, ...(onDemandPlanIds || [])].filter(Boolean);
 
-const editingStudentIsOnDemand = computed(() => planById(editingStudent.planId)?.onDemand === true);
+const studentPlanSummary = (student) => {
+  const monthly = student?.monthlyPlan || (!isOnDemandPlan(student?.plan) ? student?.plan : null);
+  const onDemand = Array.isArray(student?.onDemandPlans) && student.onDemandPlans.length
+    ? student.onDemandPlans
+    : (isOnDemandPlan(student?.plan) ? [student.plan] : []);
+  return {
+    monthlyTitle: monthly?.title || (monthly ? planById(student?.planId)?.title : '') || '',
+    onDemandTitles: onDemand.map((p) => p?.title).filter(Boolean)
+  };
+};
+
+const studentNeedsProfessor = (student) => studentHasMonthlyPlan(student);
+const studentHasOnlyOnDemand = (student) =>
+  studentHasOnDemandPlan(student) && !studentHasMonthlyPlan(student);
+
+const isStudentOnDemand = (student) => studentHasOnlyOnDemand(student);
 
 const planOptionLabel = (plan) => {
   const price = `${currency.value} ${formatCurrency(Number(plan.price) || 0)}`;
@@ -773,7 +867,8 @@ const newStudent = reactive({
   email: '',
   phone: '',
   password: '',
-  planId: '',
+  monthlyPlanId: '',
+  onDemandPlanIds: [],
   professorId: ''
 });
 const editingStudent = reactive({
@@ -781,7 +876,8 @@ const editingStudent = reactive({
   name: '',
   email: '',
   phone: '',
-  planId: '',
+  monthlyPlanId: '',
+  onDemandPlanIds: [],
   professorId: ''
 });
 const confirmPassword = ref('');
@@ -844,9 +940,9 @@ onMounted(async () => {
     return;
   }
   
+  await fetchPlans();
   await Promise.all([
     fetchStudents(),
-    fetchPlans(),
     fetchProfessors()
   ]);
 });
@@ -856,11 +952,25 @@ const fetchStudents = async () => {
   loading.value = true;
   error.value = '';
 
-  
   try {
-    // Fetch students from the auth store where role is student
-    studentsList.value = await authStore.getUsersByCompany('student');
+    if (plansList.value.length === 0) {
+      await fetchPlans();
+    }
 
+    const students = await authStore.getUsersByCompany('student');
+    const enrollments = await studentPlansStore.fetchActiveByCompany().catch(() => []);
+    const enrollmentsByStudent = {};
+    for (const enrollment of enrollments) {
+      if (!enrollmentsByStudent[enrollment.studentId]) {
+        enrollmentsByStudent[enrollment.studentId] = [];
+      }
+      enrollmentsByStudent[enrollment.studentId].push(enrollment);
+    }
+
+    const plansMap = plansByIdMap.value;
+    studentsList.value = students.map((student) =>
+      enrichStudentWithPlans(student, enrollmentsByStudent[student.id] || [], plansMap)
+    );
   } catch (err) {
     error.value = 'Erro ao carregar alunos: ' + err.message;
     error.value = 'Erro ao carregar alunos. Tente novamente.';
@@ -926,7 +1036,8 @@ const closeAddStudentModal = () => {
   newStudent.email = '';
   newStudent.phone = '';
   newStudent.password = '';
-  newStudent.planId = '';
+  newStudent.monthlyPlanId = '';
+  newStudent.onDemandPlanIds = [];
   newStudent.professorId = '';
   confirmPassword.value = '';
   error.value = '';
@@ -937,13 +1048,22 @@ const openEditStudentModal = async (student) => {
   if (professorsList.value.length === 0) {
     await fetchProfessors();
   }
+  if (plansList.value.length === 0) {
+    await fetchPlans();
+  }
+
+  const monthly = student.monthlyPlan || (!isOnDemandPlan(student.plan) ? student.plan : null);
+  const onDemand = Array.isArray(student.onDemandPlans) && student.onDemandPlans.length
+    ? student.onDemandPlans
+    : (isOnDemandPlan(student.plan) ? [student.plan] : []);
 
   // Populate edit form with student data
   editingStudent.id = student.id;
   editingStudent.name = student.name;
   editingStudent.email = student.email;
   editingStudent.phone = student.phone || '';
-  editingStudent.planId = student.planId || '';
+  editingStudent.monthlyPlanId = monthly?.id || '';
+  editingStudent.onDemandPlanIds = onDemand.map((p) => p.id).filter(Boolean);
   editingStudent.professorId = student.professorId || '';
   loginEmail.value = student.email || '';
   resetSent.value = false;
@@ -960,6 +1080,9 @@ const closeEditStudentModal = () => {
   editingStudent.name = '';
   editingStudent.email = '';
   editingStudent.phone = '';
+  editingStudent.monthlyPlanId = '';
+  editingStudent.onDemandPlanIds = [];
+  editingStudent.professorId = '';
   loginEmail.value = '';
   resetSent.value = false;
   error.value = '';
@@ -985,48 +1108,38 @@ const sendStudentPasswordReset = async () => {
 const updateStudent = async () => {
   error.value = '';
 
-  if (!editingStudent.planId) {
-    error.value = 'Por favor, selecione um plano';
+  const planIds = selectedPlanIds(editingStudent.monthlyPlanId, editingStudent.onDemandPlanIds);
+  if (!planIds.length) {
+    error.value = t('admin.selectAtLeastOnePlan');
     return;
   }
 
-  if (editingStudentIsOnDemand.value) {
+  const onlyOnDemand = !editingStudent.monthlyPlanId;
+  if (onlyOnDemand) {
     editingStudent.professorId = ROTATION_VALUE;
   } else if (!editingStudent.professorId) {
     error.value = t('admin.selectProfessorOrRotationValidation');
     return;
   }
 
+  const primaryPlanId = resolvePrimaryPlanId(planIds, plansByIdMap.value);
   isUpdating.value = true;
 
   try {
-    // Update user in Firebase
+    await studentPlansStore.setStudentPlans(editingStudent.id, planIds, {
+      plansById: plansByIdMap.value,
+      primaryPlanId
+    });
+
     await authStore.updateUser(editingStudent.id, {
       name: editingStudent.name,
       email: editingStudent.email,
       phone: editingStudent.phone,
-      planId: editingStudent.planId,
+      planId: primaryPlanId,
       professorId: editingStudent.professorId
     });
-    
-    // Update the local list
-    const index = studentsList.value.findIndex(s => s.id === editingStudent.id);
-    if (index !== -1) {
-      const updatedStudent = {
-        ...studentsList.value[index],
-        name: editingStudent.name,
-        email: editingStudent.email,
-        phone: editingStudent.phone,
-        planId: editingStudent.planId,
-        professorId: editingStudent.professorId
-      };
-      studentsList.value[index] = updatedStudent;
-    }
-    
-    // Refresh the students list to ensure we have the latest data
+
     await fetchStudents();
-    
-    // Close the modal
     closeEditStudentModal();
   } catch (err) {
     console.error('Error updating student:', err);
@@ -1107,7 +1220,9 @@ const registerStudent = async () => {
   error.value = '';
   isCreating.value = true;
 
-  if (newStudentIsOnDemand.value) {
+  const planIds = selectedPlanIds(newStudent.monthlyPlanId, newStudent.onDemandPlanIds);
+  const onlyOnDemand = !newStudent.monthlyPlanId && planIds.length > 0;
+  if (onlyOnDemand) {
     newStudent.professorId = ROTATION_VALUE;
   }
   
@@ -1133,32 +1248,37 @@ const registerStudent = async () => {
     return;
   }
 
-  // Validate plan selection
-  if (!newStudent.planId) {
-    error.value = 'Por favor, selecione um plano';
+  if (!planIds.length) {
+    error.value = t('admin.selectAtLeastOnePlan');
     isCreating.value = false;
     return;
   }
 
-  if (!newStudentIsOnDemand.value && !newStudent.professorId) {
+  if (newStudent.monthlyPlanId && !newStudent.professorId) {
     error.value = t('admin.selectProfessorOrRotationValidation');
     isCreating.value = false;
     return;
   }
+
+  const primaryPlanId = resolvePrimaryPlanId(planIds, plansByIdMap.value);
   
   try {
-    // Create student user with company relationship
-    await authStore.createUserForCompany(
+    const createdUser = await authStore.createUserForCompany(
       newStudent.email, 
       newStudent.password, 
       'student', 
       {
         name: newStudent.name,
         phone: newStudent.phone,
-        planId: newStudent.planId,
+        planId: primaryPlanId,
         professorId: newStudent.professorId
       }
     );
+
+    await studentPlansStore.setStudentPlans(createdUser.uid, planIds, {
+      plansById: plansByIdMap.value,
+      primaryPlanId
+    });
     
     // Refresh students list
     await fetchStudents();

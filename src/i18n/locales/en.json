@@ -410,6 +410,16 @@
     "planOptionMonthly": "{title} - {sessions} sessions/week - {price}/month",
     "planOptionOnDemand": "{title} - {price}/class",
     "professorChosenPerClass": "The professor is chosen for each class.",
+    "studentPlansLabel": "Plans",
+    "monthlyPlanLabel": "Monthly plan",
+    "monthlyPlanShort": "Monthly",
+    "noMonthlyPlan": "None (on-demand only)",
+    "onDemandPlansLabel": "On-demand plans",
+    "onDemandPlansHint": "You can select several. Each has its own per-class price.",
+    "noOnDemandPlans": "No on-demand plans registered.",
+    "selectAtLeastOnePlan": "Select at least one plan (monthly or on-demand).",
+    "schedulePlanLabel": "Class plan",
+    "schedulePlanHint": "Choose which on-demand service this class is for.",
     "attendedClasses": "Classes attended: {count}",
     "amountPaid": "Total paid",
     "unpaidClasses": "Classes to pay",
@@ -1092,6 +1102,8 @@
     "q5Question": "Why does a monthly student not appear in Register payment?",
     "q5Answer": "Monthly-plan students only appear if they do not already have a payment registered for the current month. Once that month is paid, the student leaves the list until the next cycle.\n\nOn-demand students always appear in the list; what changes is whether there are Classes to pay.",
     "q6Question": "How do I mark class attendance?",
-    "q6Answer": "Open the Schedule, select the student’s class, and mark it as Present. Professors can also record attendance in attendance control.\n\nFor on-demand plans, that mark is what unlocks the class in payments."
+    "q6Answer": "Open the Schedule, select the student’s class, and mark it as Present. Professors can also record attendance in attendance control.\n\nFor on-demand plans, that mark is what unlocks the class in payments.",
+    "q7Question": "Can a student have a monthly plan and several on-demand plans at once?",
+    "q7Answer": "Yes. When registering a student you choose 1 monthly plan (optional) and as many on-demand plans as you need (massage, physio, etc.).\n\nMonthly fees use the monthly plan price. Each on-demand class uses the price of the service selected on the schedule. Mark the class as present, then register payment under Classes to pay."
   }
 }

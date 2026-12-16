@@ -13,6 +13,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useAuthStore } from './auth';
+import { useStudentPlansStore } from './studentPlans';
+import { enrichStudentWithPlans } from '../utils/studentPlans';
 
 export const useStudentsStore = defineStore('students', {
   state: () => ({
@@ -151,29 +153,41 @@ export const useStudentsStore = defineStore('students', {
           return [];
         }
         
-        // Get all unique plan IDs
-        const planIds = [...new Set(students.filter(s => s.planId).map(s => s.planId))];
-        
-        // Fetch all plans at once
+        const studentPlansStore = useStudentPlansStore();
+        const allEnrollments = await studentPlansStore.fetchActiveByCompany().catch(() => []);
+        const enrollmentsByStudent = {};
+        for (const enrollment of allEnrollments) {
+          if (!enrollmentsByStudent[enrollment.studentId]) {
+            enrollmentsByStudent[enrollment.studentId] = [];
+          }
+          enrollmentsByStudent[enrollment.studentId].push(enrollment);
+        }
+
+        const planIds = [...new Set([
+          ...students.filter(s => s.planId).map(s => s.planId),
+          ...allEnrollments.map(e => e.planId)
+        ].filter(Boolean))];
+
         const plansData = await Promise.all(
           planIds.map(async (planId) => {
             const planDoc = await getDoc(doc(db, 'plans', planId));
             return planDoc.exists() ? { id: planDoc.id, ...planDoc.data() } : null;
           })
         );
-        
-        // Create a map of plan data
+
         const plansMap = plansData.reduce((acc, plan) => {
           if (plan) acc[plan.id] = plan;
           return acc;
         }, {});
-        
-        // Add plan data to students
-        const studentsWithPlans = students.map(student => ({
-          ...student,
-          plan: student.planId ? plansMap[student.planId] || null : null
-        }));
-        
+
+        const studentsWithPlans = students.map((student) =>
+          enrichStudentWithPlans(
+            student,
+            enrollmentsByStudent[student.id] || [],
+            plansMap
+          )
+        );
+
         this.students = studentsWithPlans;
         return this.students;
       } catch (error) {

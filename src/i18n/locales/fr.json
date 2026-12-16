@@ -410,6 +410,16 @@
     "planOptionMonthly": "{title} - {sessions} séances/semaine - {price}/mois",
     "planOptionOnDemand": "{title} - {price}/cours",
     "professorChosenPerClass": "Le professeur est choisi pour chaque cours.",
+    "studentPlansLabel": "Forfaits",
+    "monthlyPlanLabel": "Forfait mensuel",
+    "monthlyPlanShort": "Mensuel",
+    "noMonthlyPlan": "Aucun (à la demande seulement)",
+    "onDemandPlansLabel": "Forfaits à la demande",
+    "onDemandPlansHint": "Vous pouvez en sélectionner plusieurs. Chacun a son prix par cours.",
+    "noOnDemandPlans": "Aucun forfait à la demande enregistré.",
+    "selectAtLeastOnePlan": "Sélectionnez au moins un forfait (mensuel ou à la demande).",
+    "schedulePlanLabel": "Forfait du cours",
+    "schedulePlanHint": "Choisissez quel service à la demande ce cours représente.",
     "attendedClasses": "Cours suivis : {count}",
     "amountPaid": "Total payé",
     "unpaidClasses": "Cours à payer",
@@ -1093,6 +1103,8 @@
     "q5Question": "Pourquoi un élève mensuel n'apparaît-il pas dans Enregistrer un paiement ?",
     "q5Answer": "Les élèves en forfait mensuel n'apparaissent que s'ils n'ont pas déjà un paiement enregistré pour le mois en cours. Une fois le mois payé, l'élève quitte la liste jusqu'au prochain cycle.\n\nLes élèves à la demande apparaissent toujours dans la liste ; ce qui change, c'est s'il y a des Cours à payer.",
     "q6Question": "Comment marquer la présence d'un cours ?",
-    "q6Answer": "Ouvrez l'Agenda, sélectionnez le cours de l'élève et marquez-le comme Présent. Les professeurs peuvent aussi enregistrer la présence dans le contrôle de fréquentation.\n\nPour les forfaits à la demande, ce marquage est ce qui débloque le cours dans les paiements."
+    "q6Answer": "Ouvrez l'Agenda, sélectionnez le cours de l'élève et marquez-le comme Présent. Les professeurs peuvent aussi enregistrer la présence dans le contrôle de fréquentation.\n\nPour les forfaits à la demande, ce marquage est ce qui débloque le cours dans les paiements.",
+    "q7Question": "Un élève peut-il avoir un forfait mensuel et plusieurs forfaits à la demande en même temps ?",
+    "q7Answer": "Oui. À l'inscription, choisissez 1 forfait mensuel (optionnel) et autant de forfaits à la demande que nécessaire (massage, kiné, etc.).\n\nLa mensualité utilise le prix du forfait mensuel. Chaque cours à la demande utilise le prix du service choisi dans l'agenda. Marquez le cours comme présent, puis enregistrez le paiement sous Cours à payer."
   }
 }

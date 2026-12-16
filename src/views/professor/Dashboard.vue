@@ -295,21 +295,31 @@
                           Telefone: {{ student.phone }}
                         </p>
                         <p class="mt-2 flex items-center text-sm text-gray-500">
-                          Plano: {{ student.planId && !student.plan ? 'Carregando...' : (student.plan?.title || 'Sem plano') }}
+                          {{ $t('professor.plan') }}: {{ studentPlansLabel(student) }}
                         </p>
                       </div>
                     </div>
                   </div>
                 </div>
-                <div class="ml-5 flex-shrink-0">
-                  <span v-if="student.planId && !student.plan" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                    Carregando...
+                <div class="ml-5 flex-shrink-0 flex flex-wrap gap-1 justify-end max-w-[12rem]">
+                  <span
+                    v-if="student.monthlyPlan"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800"
+                  >
+                    {{ student.monthlyPlan.title }}
                   </span>
-                  <span v-else-if="student.plan" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
-                    {{ student.plan.title }} ({{ student.plan.sessionsPerWeek }}x/semana)
+                  <span
+                    v-for="plan in (student.onDemandPlans || [])"
+                    :key="plan.id"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800"
+                  >
+                    {{ plan.title }}
                   </span>
-                  <span v-else class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                    Sem plano
+                  <span
+                    v-if="!student.monthlyPlan && !(student.onDemandPlans || []).length"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800"
+                  >
+                    {{ student.plan?.title || $t('professor.noPlan') }}
                   </span>
                 </div>
               </div>
@@ -397,6 +407,7 @@ import { collection, query, where, getDocs, updateDoc, doc, orderBy, limit, Time
 import { db } from '../../firebase/config';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 import { useCompanyCurrency } from '@/composables/useCompanyCurrency';
+import { formatStudentPlansLabel } from '@/utils/studentPlans';
 
 const { currency, formatCurrency } = useCompanyCurrency();
 const router = useRouter();
@@ -415,6 +426,13 @@ const todaysClasses = ref(0);
 const students = ref([]);
 const todayAttendance = ref([]);
 const error = ref(null);
+
+const studentPlansLabel = (student) => formatStudentPlansLabel(student, {
+  monthlyPrefix: t('admin.monthlyPlanShort'),
+  onDemandPrefix: t('admin.onDemand'),
+  noPlan: t('professor.noPlan'),
+  perWeekSuffix: t('professor.perWeek')
+});
 
 // Independent loading states for each card
 const isLoadingEarnings = ref(true);

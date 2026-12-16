@@ -43,22 +43,32 @@
                             {{ $t('common.phone') }}: {{ student.phone }}
                           </p>
                           <p class="mt-2 text-sm text-gray-500">
-                            {{ $t('professor.plan') }}: {{ student.planId && !student.plan ? $t('professor.loadingPlan') : (student.plan ? `${student.plan.title} (${student.plan.sessionsPerWeek}${$t('professor.perWeek')})` : $t('professor.noPlan')) }}
+                            {{ $t('professor.plan') }}: {{ studentPlansLabel(student) }}
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
                 </div>
-                <div class="ml-5 flex-shrink-0">
-                  <span v-if="student.planId && !student.plan" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                    {{ $t('common.loading') }}
+                <div class="ml-5 flex-shrink-0 flex flex-wrap gap-1 justify-end max-w-[12rem]">
+                  <span
+                    v-if="student.monthlyPlan"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800"
+                  >
+                    {{ student.monthlyPlan.title }}
                   </span>
-                  <span v-else-if="student.plan" class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-indigo-100 text-indigo-800">
-                    {{ student.plan.title }}
+                  <span
+                    v-for="plan in (student.onDemandPlans || [])"
+                    :key="plan.id"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-amber-100 text-amber-800"
+                  >
+                    {{ plan.title }}
                   </span>
-                  <span v-else class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                    {{ $t('professor.noPlan') }}
+                  <span
+                    v-if="!student.monthlyPlan && !(student.onDemandPlans || []).length"
+                    class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800"
+                  >
+                    {{ student.plan?.title || $t('professor.noPlan') }}
                   </span>
                 </div>
               </li>
@@ -76,6 +86,7 @@ import { useRouter, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useStudentsStore } from '@/stores/students';
 import { useAuthStore } from '@/stores/auth';
+import { formatStudentPlansLabel } from '@/utils/studentPlans';
 import Breadcrumb from '@/components/Breadcrumb.vue';
 
 const { t } = useI18n();
@@ -87,6 +98,13 @@ const authStore = useAuthStore();
 const students = ref([]);
 const loading = ref(true);
 const error = ref(null);
+
+const studentPlansLabel = (student) => formatStudentPlansLabel(student, {
+  monthlyPrefix: t('admin.monthlyPlanShort'),
+  onDemandPrefix: t('admin.onDemand'),
+  noPlan: t('professor.noPlan'),
+  perWeekSuffix: t('professor.perWeek')
+});
 
 // Breadcrumb items
 const breadcrumbItems = computed(() => {
