@@ -85,6 +85,7 @@
     "tabStudents": "Alunos",
     "pricing": "Preços",
     "guide": "Guia",
+    "qa": "Q&A",
     "system": "Sistema",
     "app": "Aplicativo",
     "privacy": "Privacidade",
@@ -1075,5 +1076,23 @@
   },
   "app": {
     "loading": "Carregando..."
+  },
+  "qa": {
+    "title": "Q&A",
+    "subtitle": "Perguntas e respostas para usar o Saúde Pilates no dia a dia do estúdio.",
+    "searchPlaceholder": "Buscar por palavra-chave (ex.: pagamento, sob demanda, recepção)...",
+    "noResults": "Nenhuma pergunta encontrada. Tente outros termos.",
+    "q1Question": "Quando aparece o pagamento de uma aula sob demanda?",
+    "q1Answer": "Somente depois que a aula for marcada como presente na agenda.\n\nSó agendar a aula não cria pagamento pendente. O horário da aula (antes ou depois) não importa: o que libera o pagamento é marcar a presença. Em Registrar pagamento, selecione o aluno e use Marcar como pago na aula listada.",
+    "q2Question": "Qual a diferença entre pagamento mensal e sob demanda?",
+    "q2Answer": "No plano mensal, você registra o pagamento do período (1, 3, 6 ou 12 meses) em Registrar pagamento, sem precisar de aula presente.\n\nNo plano sob demanda (por aula), o pagamento é por aula realizada. A aula só entra em Classes a pagar depois de marcada como presente e ainda sem pagamento.",
+    "q3Question": "Criei um aluno sob demanda e não consigo registrar o pagamento. O que falta?",
+    "q3Answer": "Provavelmente ainda não há aula marcada como presente para esse aluno.\n\nPassos: 1) Agende a aula na Agenda. 2) Marque a aula como presente. 3) Abra Registrar pagamento, selecione o aluno e clique em Marcar como pago.",
+    "q4Question": "O que a recepção pode fazer no sistema?",
+    "q4Answer": "A recepção pode cadastrar e editar alunos, registrar pagamentos (incluindo aulas sob demanda), e gerenciar a agenda (agendar, remarcar, marcar presença e excluir aulas).\n\nPlanos, professores, assinatura e configurações da empresa ficam apenas com o administrador.",
+    "q5Question": "Por que um aluno mensal não aparece em Registrar pagamento?",
+    "q5Answer": "Alunos de plano mensal só aparecem se ainda não tiverem pagamento registrado no mês atual. Se o pagamento do mês já foi lançado, o aluno some da lista até o próximo ciclo.\n\nAlunos sob demanda sempre aparecem na lista; o que muda é se há Classes a pagar.",
+    "q6Question": "Como marcar presença de uma aula?",
+    "q6Answer": "Abra a Agenda, selecione a aula do aluno e marque como Presente. Professores também podem registrar presença no controle de frequência.\n\nPara planos sob demanda, essa marcação é o que libera a aula em pagamentos."
   }
 }

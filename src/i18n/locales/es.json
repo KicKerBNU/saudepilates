@@ -85,6 +85,7 @@
     "tabStudents": "Alumnos",
     "pricing": "Precios",
     "guide": "Guía",
+    "qa": "Q&A",
     "system": "Sistema",
     "app": "Aplicación",
     "privacy": "Privacidad",
@@ -1077,5 +1078,23 @@
   },
   "app": {
     "loading": "Cargando..."
+  },
+  "qa": {
+    "title": "Q&A",
+    "subtitle": "Preguntas y respuestas para usar Saúde Pilates en el día a día del estudio.",
+    "searchPlaceholder": "Buscar por palabra clave (ej.: pago, bajo demanda, recepción)...",
+    "noResults": "No se encontraron preguntas. Pruebe otros términos.",
+    "q1Question": "¿Cuándo aparece el pago de una clase bajo demanda?",
+    "q1Answer": "Solo después de marcar la clase como presente en la agenda.\n\nSolo agendar no crea un pago pendiente. La hora de la clase (antes o después) no importa: lo que libera el pago es marcar la asistencia. En Registrar pago, seleccione el alumno y use Marcar como pagado en la clase listada.",
+    "q2Question": "¿Cuál es la diferencia entre pago mensual y bajo demanda?",
+    "q2Answer": "En el plan mensual, registra el pago del período (1, 3, 6 o 12 meses) en Registrar pago, sin necesidad de una clase presente.\n\nEn el plan bajo demanda (por clase), el pago es por cada clase realizada. La clase solo aparece en Clases por pagar después de marcarse como presente y aún sin pago.",
+    "q3Question": "Creé un alumno bajo demanda y no puedo registrar el pago. ¿Qué falta?",
+    "q3Answer": "Probablemente aún no hay una clase marcada como presente para ese alumno.\n\nPasos: 1) Agende la clase. 2) Márquela como presente. 3) Abra Registrar pago, seleccione el alumno y haga clic en Marcar como pagado.",
+    "q4Question": "¿Qué puede hacer la recepción en el sistema?",
+    "q4Answer": "La recepción puede registrar y editar alumnos, registrar pagos (incluídas clases bajo demanda) y gestionar la agenda (agendar, reprogramar, marcar asistencia y eliminar clases).\n\nPlanes, profesores, suscripción y configuración de la empresa quedan solo para el administrador.",
+    "q5Question": "¿Por qué un alumno mensual no aparece en Registrar pago?",
+    "q5Answer": "Los alumnos de plan mensual solo aparecen si aún no tienen un pago registrado en el mes actual. Si el mes ya fue pagado, el alumno sale de la lista hasta el próximo ciclo.\n\nLos alumnos bajo demanda siempre aparecen en la lista; lo que cambia es si hay Clases por pagar.",
+    "q6Question": "¿Cómo marco la asistencia de una clase?",
+    "q6Answer": "Abra la Agenda, seleccione la clase del alumno y márquela como Presente. Los profesores también pueden registrar asistencia en el control de frecuencia.\n\nEn planes bajo demanda, esa marca es lo que libera la clase en pagos."
   }
 }

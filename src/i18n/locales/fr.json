@@ -85,6 +85,7 @@
     "tabStudents": "Élèves",
     "pricing": "Tarifs",
     "guide": "Guide",
+    "qa": "Q&A",
     "system": "Système",
     "app": "Application",
     "privacy": "Confidentialité",
@@ -1075,5 +1076,23 @@
   },
   "app": {
     "loading": "Chargement..."
+  },
+  "qa": {
+    "title": "Q&A",
+    "subtitle": "Questions et réponses pour utiliser Saúde Pilates au quotidien dans le studio.",
+    "searchPlaceholder": "Rechercher par mot-clé (ex. : paiement, à la demande, réception)...",
+    "noResults": "Aucune question trouvée. Essayez d'autres termes.",
+    "q1Question": "Quand le paiement d'un cours à la demande apparaît-il ?",
+    "q1Answer": "Uniquement après que le cours a été marqué comme présent dans l'agenda.\n\nPlanifier seul ne crée pas de paiement en attente. L'heure du cours (avant ou après) n'a pas d'importance : c'est le marquage de présence qui débloque le paiement. Dans Enregistrer un paiement, sélectionnez l'élève et utilisez Marquer comme payé sur le cours listé.",
+    "q2Question": "Quelle est la différence entre paiement mensuel et à la demande ?",
+    "q2Answer": "Avec un forfait mensuel, vous enregistrez le paiement de la période (1, 3, 6 ou 12 mois) dans Enregistrer un paiement, sans avoir besoin d'un cours présent.\n\nAvec un forfait à la demande (par cours), le paiement est pour chaque cours réalisé. Le cours n'apparaît sous Cours à payer qu'après avoir été marqué présent et non encore payé.",
+    "q3Question": "J'ai créé un élève à la demande et je ne peux pas enregistrer le paiement. Que manque-t-il ?",
+    "q3Answer": "Il n'y a probablement encore aucun cours marqué comme présent pour cet élève.\n\nÉtapes : 1) Planifiez le cours. 2) Marquez-le comme présent. 3) Ouvrez Enregistrer un paiement, sélectionnez l'élève et cliquez sur Marquer comme payé.",
+    "q4Question": "Que peut faire la réception dans le système ?",
+    "q4Answer": "La réception peut créer et modifier des élèves, enregistrer des paiements (y compris les cours à la demande) et gérer l'agenda (réserver, reporter, marquer la présence et supprimer des cours).\n\nLes forfaits, professeurs, abonnement et paramètres de l'entreprise restent réservés à l'administrateur.",
+    "q5Question": "Pourquoi un élève mensuel n'apparaît-il pas dans Enregistrer un paiement ?",
+    "q5Answer": "Les élèves en forfait mensuel n'apparaissent que s'ils n'ont pas déjà un paiement enregistré pour le mois en cours. Une fois le mois payé, l'élève quitte la liste jusqu'au prochain cycle.\n\nLes élèves à la demande apparaissent toujours dans la liste ; ce qui change, c'est s'il y a des Cours à payer.",
+    "q6Question": "Comment marquer la présence d'un cours ?",
+    "q6Answer": "Ouvrez l'Agenda, sélectionnez le cours de l'élève et marquez-le comme Présent. Les professeurs peuvent aussi enregistrer la présence dans le contrôle de fréquentation.\n\nPour les forfaits à la demande, ce marquage est ce qui débloque le cours dans les paiements."
   }
 }

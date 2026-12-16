@@ -85,6 +85,7 @@
     "tabStudents": "Students",
     "pricing": "Pricing",
     "guide": "Guide",
+    "qa": "Q&A",
     "system": "System",
     "app": "App",
     "privacy": "Privacy",
@@ -1074,5 +1075,23 @@
   },
   "app": {
     "loading": "Loading..."
+  },
+  "qa": {
+    "title": "Q&A",
+    "subtitle": "Questions and answers to help you use Saúde Pilates day to day.",
+    "searchPlaceholder": "Search by keyword (e.g. payment, on-demand, reception)...",
+    "noResults": "No questions found. Try different terms.",
+    "q1Question": "When does an on-demand class payment appear?",
+    "q1Answer": "Only after the class is marked as present on the schedule.\n\nScheduling alone does not create a pending payment. Class time (before or after) does not matter: what unlocks payment is marking attendance. In Register payment, select the student and use Mark as paid on the listed class.",
+    "q2Question": "What is the difference between monthly and on-demand payments?",
+    "q2Answer": "With a monthly plan, you register the period payment (1, 3, 6, or 12 months) in Register payment without needing a present class.\n\nWith an on-demand (per-class) plan, payment is for each completed class. The class only appears under Classes to pay after it is marked present and not yet paid.",
+    "q3Question": "I created an on-demand student and cannot register the payment. What is missing?",
+    "q3Answer": "Most likely there is still no class marked as present for that student.\n\nSteps: 1) Schedule the class. 2) Mark the class as present. 3) Open Register payment, select the student, and click Mark as paid.",
+    "q4Question": "What can reception (front desk) do in the system?",
+    "q4Answer": "Reception can create and edit students, register payments (including on-demand classes), and manage the schedule (book, reschedule, mark attendance, and delete classes).\n\nPlans, professors, subscription, and company settings remain admin-only.",
+    "q5Question": "Why does a monthly student not appear in Register payment?",
+    "q5Answer": "Monthly-plan students only appear if they do not already have a payment registered for the current month. Once that month is paid, the student leaves the list until the next cycle.\n\nOn-demand students always appear in the list; what changes is whether there are Classes to pay.",
+    "q6Question": "How do I mark class attendance?",
+    "q6Answer": "Open the Schedule, select the student’s class, and mark it as Present. Professors can also record attendance in attendance control.\n\nFor on-demand plans, that mark is what unlocks the class in payments."
   }
 }

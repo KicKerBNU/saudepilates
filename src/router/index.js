@@ -5,6 +5,7 @@ import Login from '../views/Login.vue'
 import Register from '../views/Register.vue'
 import Contact from '../views/Contact.vue'
 import GuideView from '../views/GuideView.vue'
+import QAView from '../views/QAView.vue'
 import SystemInfo from '../views/SystemInfo.vue'
 import InstallApp from '../views/InstallApp.vue'
 import SuperAdminDashboard from '../views/super-admin/Dashboard.vue'
@@ -65,6 +66,12 @@ const routes = [
     path: '/guia',
     name: 'Guide',
     component: GuideView
+  },
+  {
+    path: '/qa',
+    name: 'QA',
+    component: QAView,
+    meta: { requiresAuth: true }
   },
   {
     path: '/sistema',
